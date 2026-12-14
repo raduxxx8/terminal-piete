@@ -347,7 +347,7 @@ td small{display:block;color:var(--mut);font-size:12px;font-weight:400}
   <div class="card">
     <h3 id="msetT" style="font-size:20px;color:var(--ink)">Setări și chei</h3>
     <p class="small">Cheile stau doar în browserul tău, pe acest calculator. Aplicația le trimite numai serviciului căruia îi aparțin.</p>
-    <label>Cheie Twelve Data (gratuită, opțională): analiza lumânărilor pentru ETF-uri SUA, aur, argint, platină și valute
+    <label>Cheie Twelve Data (gratuită, opțională): analiza lumânărilor pentru ETF-uri și acțiuni din SUA și pentru valute
       <input id="kTd" type="password" autocomplete="off" placeholder="cheie de pe twelvedata.com"></label>
     <label>Cheie API Anthropic (opțională): Claude integrat în aplicație. Se plătește separat, per utilizare.
       <input id="kAn" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
@@ -489,7 +489,7 @@ const G=[
   it('IEFA','iShares Core MSCI EAFE',{td:'IEFA',u:'MSCI World ex USA',x:'EXUS'}),
   it('AMEX:VTV','Vanguard Value',{td:'VTV',u:'MSCI USA Value'}),
   it('NASDAQ:BND','Vanguard Total Bond Market',{td:'BND',u:'Global Aggregate Bond'})]},
- {id:'eu',name:'ETF Europa',kind:'eu',note:'UCITS pe Xetra (Frankfurt), plus ETF-ul BET de la București. Întârziere ~15 min în widget.',items:[
+ {id:'eu',name:'ETF Europa',kind:'eu',note:'UCITS pe Xetra (Frankfurt). Întârziere ~15 min în widget.',items:[
   it('XETR:SXR8','iShares Core S&P 500 UCITS',{td:'SXR8',tdx:'XETR'}),
   it('XETR:EUNL','iShares Core MSCI World UCITS',{td:'EUNL',tdx:'XETR'}),
   it('XETR:VUAA','Vanguard S&P 500 UCITS (Acc)',{td:'VUAA',tdx:'XETR'}),
@@ -499,8 +499,14 @@ const G=[
   it('XETR:SXRV','iShares Nasdaq 100 UCITS',{td:'SXRV',tdx:'XETR'}),
   it('XETR:EXSA','iShares STOXX Europe 600',{td:'EXSA',tdx:'XETR'}),
   it('XETR:IUSQ','iShares MSCI ACWI UCITS',{td:'IUSQ',tdx:'XETR'}),
-  it('XETR:EXS1','iShares Core DAX',{td:'EXS1',tdx:'XETR'}),
-  it('BVB:TVBETETF','Patria BET ETF (București)',{kind:'bvb'})]},
+  it('XETR:EXS1','iShares Core DAX',{td:'EXS1',tdx:'XETR'})]},
+ {id:'bvb',name:'Bursa București',kind:'bvb',note:'ETF-urile de la BVB, în lei, plus indicele BET. Cotații întârziate în widget; analiza lumânărilor nu e disponibilă gratuit pentru BVB.',items:[
+  it('BVB:TVBETETF','ETF BET Patria-Tradeville'),
+  it('BVB:BTBETRETF','BT România ETF (BET-TR)'),
+  it('BVB:ICBETNETF','InterCapital BET-TRN ETF'),
+  it('BVB:PTENGETF','ETF Energie Patria-Tradeville'),
+  it('BVB:GIBXTETF','Globinvest BET-XT ETF'),
+  it('BVB:BET','Indicele BET',{kind:'idx'})]},
  {id:'as',name:'ETF Asia',kind:'as',note:'Bursele din Tokyo, Hong Kong și Taiwan nu apar în widget-urile gratuite. Folosesc ETF-urile pe Asia listate în SUA (intraday) și ETF-uri chinezești (doar închidere zilnică).',items:[
   it('AMEX:EWJ','iShares MSCI Japan',{td:'EWJ',u:'MSCI Japan'}),
   it('AMEX:FXI','iShares China Large-Cap',{td:'FXI',u:'MSCI China'}),
@@ -832,7 +838,8 @@ const V={
  t2:{n:'Trading 212',u:'https://www.trading212.com',tax:'f'},
  rx:{n:'Revolut X',u:'https://www.revolut.com/ro-RO/',tax:'c'},
  bv:{n:'Bitvavo',u:'https://bitvavo.com',tax:'c'},
- kr:{n:'Kraken Pro',u:'https://www.kraken.com',tax:'c'}
+ kr:{n:'Kraken Pro',u:'https://www.kraken.com',tax:'c'},
+ bt:{n:'BT Trade',u:'https://btcapitalpartners.ro',tax:'r'}
 };
 const tvC=()=>+(S.tvc||.38);
 const COST={
@@ -845,6 +852,7 @@ const COST={
   {v:'tv',cm:'tv',mn:0,cust:.08,note:'0,27%–0,38% după categorie + 0,0067%/lună custodie internațională. Impozit 3%/6% reținut automat.'}],
  bvb:[
   {v:'tv',cm:'tv',mn:.3,note:'0,27%–0,38% + 0,3 €/ordin. Impozit 3%/6% reținut automat.'},
+  {v:'bt',cm:.25,mn:0,note:'BT Trade: 0,25% pentru BT România ETF (BTBETRETF); pentru alte simboluri verifică grila. Impozit 3%/6% reținut automat.'},
   {v:'xtb',cm:0,mn:0,note:'XTB are acțiuni BVB cu 0% comision până la 100.000 €/lună; verifică în aplicație dacă listează acest instrument.'},
   {v:'ib',cm:.05,mn:1.25,note:'IBKR a adăugat acțiunile românești în 2026; comision estimat, verifică grila pentru BVB.'}],
  metal:[
@@ -872,7 +880,8 @@ const ROUTE={
  as:i=>({fixed:1,best:i.eod?'Acces dificil din România':`Nu poți cumpăra direct ${i.n}`,warn:i.eod?'ETF-urile listate în China continentală nu sunt disponibile la XTB, eToro, Revolut sau Tradeville. Interactive Brokers oferă acces la bursele asiatice.':'ETF-urile domiciliate în SUA sunt blocate pentru retail în UE (PRIIPs). Folosești echivalentul UCITS din Europa.',
    alt:`Caută în aplicația brokerului „${esc(i.u)} UCITS”.`,cost:'ucits'}),
  eu:i=>({best:'XTB sau eToro: 0 comision',alt:'Peste 100.000 €/lună rulaj, Interactive Brokers devine cel mai ieftin. Pe termen lung, ia în calcul impozitul: vezi calculatorul.',cost:'ucits'}),
- bvb:i=>({best:'Tradeville sau XTB',alt:'Tradeville reține impozitul de 3%/6% automat; la XTB declari singur și plătești 16%.',cost:'bvb'}),
+ bvb:i=>({best:'Tradeville sau XTB',alt:'Brokerii români (Tradeville, BT Trade) rețin automat impozitul de 3%/6%; la XTB declari singur și plătești 16%.',cost:'bvb'}),
+ idx:i=>({fixed:1,best:'Un indice nu se cumpără direct',alt:'Expunerea pe indicele BET o iei printr-un ETF: TVBETETF (urmărește BET) sau BTBETRETF, ICBETNETF (variante cu dividende reinvestite). Le găsești în aceeași grupă.'}),
  mt:i=>({best:'XTB, prin ETC fizic',warn:'Pentru tranzacționare pe termen scurt pe aur, argint sau platină, XTB oferă și CFD-uri (doar spread, plus dobândă overnight). CFD-urile sunt cu efect de levier și majoritatea conturilor de retail pierd bani. Revolut nu mai oferă metale clienților noi din România.',alt:'Cumperi un ETC acoperit fizic, listat pe bursă, cu 0% comision la XTB.',cost:'metal'}),
  fx:i=>({best:'Schimb valutar: Revolut în zilele lucrătoare',fx:1,alt:'Planul Standard: fără comision până la 5.000 lei/lună, apoi 1%; în weekend +1% (0,5% la Plus). Pentru sume mari, Interactive Brokers convertește la ~0,002% (min. ~2 $).',warn:'Pentru speculație pe cursul valutar, XTB oferă CFD-uri pe valute (EUR/USD ~0,9 pipi spread). Risc ridicat, efect de levier.'}),
  st:i=>({best:isUSD(i)?'Trading 212 sau XTB; Interactive Brokers la sume mari':'XTB sau Trading 212: 0 comision',alt:'Acțiunile individuale (spre deosebire de ETF-urile americane) se pot cumpăra direct din UE. La acțiunile în dolari, costul real e conversia valutară, nu comisionul: compară în calculator.',cost:'stock'}),
