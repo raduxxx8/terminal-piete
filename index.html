@@ -95,7 +95,7 @@ main{display:flex;flex-direction:column;overflow:hidden}
       <button data-v="an">Analiză lumânări + Claude</button>
       <button data-v="sim">Simulator 24h</button>
       <button data-v="al">Alerte <span id="alN" class="badge" style="border-color:var(--acc);color:var(--acc);display:none"></span></button>
-      <button data-v="ag" hidden>Agent demo <span id="agN" class="badge" style="border-color:var(--acc);color:var(--acc);display:none"></span></button>
+      <button data-v="ag">Agent demo <span id="agN" class="badge" style="border-color:var(--acc);color:var(--acc);display:none"></span></button>
       <button data-v="tr">Unde tranzacționez</button>
       <button data-v="all">Toate cotațiile</button>
       <button data-v="gd">Ghid și studii</button>
@@ -1092,7 +1092,7 @@ async function explainAlerts(){
 }
 
 /* ---------- agent demo (bani virtuali, reguli ale utilizatorului) ---------- */
-const AGENT_ON=false; // agentul demo e pus deoparte; true îl reactivează
+const AGENT_ON=true; // agentul demo e pus deoparte; true îl reactivează
 const RN={pat:'Tipar bullish semnificativ',x:'Încrucișare medii în sus',rsi:'RSI sub 30'};
 const AGD=()=>({cfg:{cap:10000,per:5,sl:3,tp:6,mh:48,dl:5,mp:5,r:{pat:true,x:true,rsi:false},ex:true,le:true,au:false},cash:10000,pos:[],closed:[],props:[],paused:{}});
 let AG=Object.assign(AGD(),ld('terminal_agent',{}));
@@ -1232,7 +1232,7 @@ $('#bSave').onclick=()=>{S.td=$('#kTd').value.trim();S.an=$('#kAn').value.trim()
 /* ---------- start ---------- */
 renderGroups();
 const h0=(location.hash||'').slice(1);
-if(['tv','an','sim','al','tr','all','gd'].includes(h0))view=h0;
+if(['tv','an','sim','al','ag','tr','all','gd'].includes(h0))view=h0;
 initAl();initAG();pick(cur);show(view);renderAns();schedule();
 }
 </script>
