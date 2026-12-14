@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terminal piețe live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141517;--p:#1b1c1f;--p2:#232428;--ln:#2e3035;--ink:#e9eaec;--mut:#9a9ca3;--acc:#ff4f00;--up:#22c55e;--dn:#ef4444}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.u{color:var(--up)}.d{color:var(--dn)}.m{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+header h1{font-size:20px;font-weight:600;margin:0}
+header h1 span{color:var(--acc)}
+.mk{display:flex;gap:6px;flex-wrap:wrap}
+.chip{flex:none;font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--p2);color:var(--mut);white-space:nowrap}
+.chip::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#555;margin-right:6px;vertical-align:1px}
+.chip.on{color:var(--ink)}.chip.on::before{background:var(--up)}
+#clock{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mut)}
+.btn{background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:8px 14px;min-height:40px}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#tape{height:46px;border-bottom:1px solid var(--ln);overflow:hidden}
+</style>
+<header>
+  <h1>Terminal <span>piețe</span></h1>
+  <div class="mk" id="mk"></div>
+  <div id="clock"></div>
+  <button class="btn" id="bset">Setări și chei</button>
+</header>
+<div id="tape"></div>
+
+<style>
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 108px);min-height:640px}
+aside{border-right:1px solid var(--ln);display:flex;flex-direction:column;overflow:hidden}
+#grp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:10px}
+#grp button{background:none;border:1px solid var(--ln);border-radius:8px;padding:6px 4px;font-size:13.5px;min-height:40px}
+#grp button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#note{font-size:12.5px;color:var(--mut);padding:0 12px 8px;margin:0}
+#list{overflow:auto;flex:1}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--ln);padding:9px 12px;min-height:52px}
+.it:hover{background:var(--p)}
+.it b{display:block;font-weight:500;font-size:14px}
+.it small{color:var(--mut);font-size:12px}
+.it.on{background:var(--p2);box-shadow:inset 3px 0 var(--acc)}
+.px{text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
+.px em{display:block;font-style:normal;font-size:12px}
+main{display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:baseline;gap:12px;padding:12px 18px 0;flex-wrap:wrap}
+.top h2{font-size:28px;line-height:1.1;margin:0;font-weight:600}
+#live{font-size:24px;font-variant-numeric:tabular-nums}
+.badge{font-size:12px;border:1px solid var(--ln);border-radius:99px;padding:2px 9px;color:var(--mut)}
+.tabs{display:flex;gap:2px;padding:8px 18px 0;border-bottom:1px solid var(--ln);overflow-x:auto}
+.tabs button{flex:none;background:none;border:0;padding:10px 14px;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap;min-height:44px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.view{flex:1;overflow:auto;display:none}
+.view.on{display:block}
+#v-tv.on{display:grid;grid-template-columns:minmax(0,1fr) 330px}
+#tvchart{height:100%;min-height:520px}
+#tvta{border-left:1px solid var(--ln);min-height:440px}
+#v-all.on{display:flex;flex-direction:column}
+#allq{flex:1;min-height:600px}
+@media(max-width:600px){header{padding:8px 12px;gap:8px}header h1{font-size:18px}.mk{flex-wrap:nowrap;overflow-x:auto;order:3;width:100%}#clock{display:none}#bset{margin-left:auto;min-height:36px;padding:6px 10px}.top{padding:10px 12px 0;gap:8px}.top h2{font-size:22px}.tabs{padding:4px 8px 0}aside{max-height:300px!important}}
+@media(max-width:900px){.app{grid-template-columns:1fr;height:auto}aside{max-height:360px;border-right:0;border-bottom:1px solid var(--ln)}#v-tv.on{grid-template-columns:1fr}#tvchart{height:520px}#tvta{border-left:0;border-top:1px solid var(--ln)}}
+</style>
+<div class="app">
+  <aside>
+    <div id="grp"></div>
+    <p id="note"></p>
+    <div id="list"></div>
+  </aside>
+  <main>
+    <div class="top">
+      <h2 id="nm">—</h2>
+      <span id="live"></span>
+      <span class="badge" id="sym"></span>
+      <span class="badge" id="src"></span>
+      <button class="btn" id="bWatch" style="margin-left:auto"></button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-v="tv" class="on">Grafic live</button>
+      <button data-v="an">Analiză lumânări + Claude</button>
+      <button data-v="sim">Simulator 24h</button>
+      <button data-v="al">Alerte <span id="alN" class="badge" style="border-color:var(--acc);color:var(--acc);display:none"></span></button>
+      <button data-v="ag" hidden>Agent demo <span id="agN" class="badge" style="border-color:var(--acc);color:var(--acc);display:none"></span></button>
+      <button data-v="tr">Unde tranzacționez</button>
+      <button data-v="all">Toate cotațiile</button>
+      <button data-v="gd">Ghid și studii</button>
+    </nav>
+
+    <section class="view on" id="v-tv"><div id="tvchart"></div><div id="tvta"></div></section>
+
+<style>
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 18px}
+.bar label{font-size:13.5px;color:var(--mut);display:flex;gap:6px;align-items:center}
+select,input,textarea{background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font-size:16px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+#st{font-size:13px;color:var(--mut);margin-left:auto}
+.cw{position:relative;margin:0 18px;height:460px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+#lwc{position:absolute;inset:0}
+#msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:var(--bg);color:var(--mut)}
+#msg.on{display:grid}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:14px 18px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:16px}
+.card h3{margin:0 0 8px;font-size:14px;color:var(--mut);font-weight:500}
+#bias{font-size:34px;line-height:1.05;font-weight:600}
+.meter{height:10px;background:linear-gradient(90deg,var(--dn),#3a3c42 50%,var(--up));border-radius:99px;position:relative;margin:14px 0 6px}
+.meter i{position:absolute;top:-4px;width:4px;height:18px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+.ml{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+#why{margin:12px 0 0;padding-left:18px}
+#why li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln)}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.wide{grid-column:1/-1}
+#q{width:100%;min-height:70px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+#ans{font-size:15px;margin-top:12px;max-height:460px;overflow:auto}
+#ans .qa{border-top:1px solid var(--ln);padding-top:10px;margin-top:10px}
+#ans .qq{color:var(--mut);font-size:13.5px}
+.small{font-size:12.5px;color:var(--mut)}
+td small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}}
+</style>
+    <section class="view" id="v-an">
+      <div class="bar">
+        <label>Interval <select id="ivl">
+          <option value="1m">1 minut</option><option value="5m">5 minute</option><option value="15m">15 minute</option>
+          <option value="1h">1 oră</option><option value="4h">4 ore</option><option value="1d">1 zi</option></select></label>
+        <label>Orizont test <select id="hz"><option value="3">3 lumânări</option><option value="5">5 lumânări</option><option value="10">10 lumânări</option></select></label>
+        <label><input type="checkbox" id="mkOn" checked> Marcaje tipare</label>
+        <span id="st"></span>
+      </div>
+      <div class="cw"><div id="lwc"></div><div id="msg"></div></div>
+      <div class="grid">
+        <div class="card">
+          <h3>Înclinație tehnică pe baza ultimelor lumânări închise</h3>
+          <div id="bias">—</div>
+          <div class="meter"><i id="mi" style="left:50%"></i></div>
+          <div class="ml"><span>bearish</span><span>neutru</span><span>bullish</span></div>
+          <ul id="why"></ul>
+          <p class="small">Calcul statistic pe istoricul acestui instrument, nu o garanție. Studiile arată că tiparele de lumânări au putere predictivă slabă și inconsecventă. Nu este o recomandare de investiții.</p>
+        </div>
+        <div class="card">
+          <h3>Claude, analist tehnic</h3>
+          <textarea id="q" placeholder="Ex.: Ce niveluri de suport și rezistență vezi? Ce ar invalida scenariul bullish?"></textarea>
+          <div class="row">
+            <button class="btn pri" id="bAsk">Întreabă</button>
+            <button class="btn" id="bAuto">Analizează graficul acum</button>
+            <label class="small"><input type="checkbox" id="autoC"> la fiecare lumânare închisă</label>
+          </div>
+          <div id="ans"><p class="small" id="ansNote"></p></div>
+        </div>
+        <div class="card wide">
+          <h3 id="btT">Cum s-au comportat tiparele pe acest instrument</h3>
+          <div style="overflow-x:auto"><table class="stack" id="bt"></table></div>
+          <p class="small">„Reușită” = procentul cazurilor în care prețul a mers în direcția tiparului după orizontul ales. „Bază” = cât de des s-ar fi întâmplat asta oricum. Avantajul real e diferența dintre ele; sub ~30 de apariții rezultatul e mai degrabă zgomot.</p>
+        </div>
+      </div>
+    </section>
+
+<style>
+.tr{padding:14px 18px;display:grid;gap:14px}
+.route{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+.best{font-size:26px;font-weight:600;line-height:1.15;margin:2px 0 6px}
+.warn{background:#3a1d10;border:1px solid #7a3510;border-radius:10px;padding:10px 14px;font-size:14.5px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.links a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--ln);border-radius:8px;text-decoration:none;color:var(--ink);background:var(--p2)}
+.links a:hover{border-color:var(--acc)}
+.calc{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.calc label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.calc input{width:140px}
+.cr{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--ln)}
+.cr .b{height:16px;border-radius:4px;background:var(--acc);min-width:2px}
+.cr.first .b{background:var(--up)}
+.cr .v{text-align:right;font-variant-numeric:tabular-nums}
+.cr small{display:block;color:var(--mut);font-size:12px}
+@media(max-width:900px){.route{grid-template-columns:1fr}.cr{grid-template-columns:110px minmax(0,1fr) 90px}}
+</style>
+    <section class="view" id="v-tr"><div class="tr" id="trBox"></div></section>
+
+<style>
+.alg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:14px 18px}
+.alg label{font-size:14px;color:var(--ink);display:flex;gap:8px;align-items:center;margin:8px 0}
+.alg label input[type=checkbox],.ag label input[type=checkbox]{flex:none}
+.alg input[type=number]{width:90px}
+.feed{max-height:420px;overflow:auto}
+.ev{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--ln)}
+.ev time{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.ev b{cursor:pointer}
+.ev.new{background:linear-gradient(90deg,rgba(255,79,0,.12),transparent)}
+.prl{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
+.prl button,.sc button{background:none;border:1px solid var(--ln);border-radius:8px;min-height:34px;padding:2px 10px}
+.sc tr{cursor:pointer}.sc tr:hover td{background:var(--p2)}
+#toast{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:60;max-width:min(380px,92vw)}
+#toast div{background:var(--p2);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+@media(max-width:900px){.alg{grid-template-columns:1fr}}
+</style>
+    <section class="view" id="v-al"><div class="alg">
+      <div class="card">
+        <h3>Scaner automat: reguli de alertă</h3>
+        <label><input type="checkbox" id="rOn"> Scanerul e pornit, la fiecare <select id="rEv"><option value="1">1 minut</option><option value="5">5 minute</option><option value="15">15 minute</option><option value="60">60 de minute</option></select></label>
+        <label><input type="checkbox" id="rMv"> Mișcare în 24 de ore mai mare de <input type="number" id="rMvV" min="0.5" step="0.5"> %</label>
+        <label><input type="checkbox" id="rRsi"> RSI intră în zona de supracumpărare (peste 70) sau supravânzare (sub 30)</label>
+        <label><input type="checkbox" id="rPat"> Tipar de lumânare cu avantaj semnificativ statistic pe acel instrument (1h)</label>
+        <label><input type="checkbox" id="rX"> Încrucișarea mediilor de 20 și 50 de ore</label>
+        <div class="row"><button class="btn pri" id="rScan">Scanează acum</button><button class="btn" id="rNot">Activează notificări pe desktop</button></div>
+        <p class="small" id="rSt"></p>
+        <p class="small">Scanerul urmărește instrumentele marcate cu „Urmărește” (butonul de lângă numele instrumentului). Funcționează cât timp aplicația e deschisă. Alertele sunt semnale tehnice informative, nu recomandări de cumpărare sau vânzare.</p>
+      </div>
+      <div class="card">
+        <h3>Alerte de preț</h3>
+        <div class="row"><select id="pTv" style="max-width:220px"></select><select id="pOp"><option value=">">urcă peste</option><option value="<">scade sub</option></select><input id="pV" type="number" step="any" placeholder="preț" style="width:130px"><button class="btn" id="pAdd">Adaugă</button></div>
+        <div id="pList" style="margin-top:10px"></div>
+        <p class="small">Pentru crypto, aur (PAXG) și EUR/USD alerta de preț se verifică live, la fiecare tick. Pentru restul, la fiecare scanare (necesită cheia Twelve Data).</p>
+      </div>
+      <div class="card">
+        <h3>Flux de alerte</h3>
+        <div class="row" style="margin:0 0 8px"><button class="btn" id="aClaude">Cere-i lui Claude să explice semnalele</button><button class="btn" id="aClr">Golește</button></div>
+        <div id="aSum"></div>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div class="card">
+        <h3>Ce urmărește scanerul acum</h3>
+        <div style="overflow-x:auto"><table class="sc" id="scT"></table></div>
+      </div>
+    </div></section>
+    <div id="toast" aria-live="polite"></div>
+
+<style>
+.ag{padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px}
+.ag label{font-size:14px;display:flex;gap:8px;align-items:center;margin:7px 0}
+.ag input[type=number]{width:100px}
+.eq{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:6px}
+.eq div{font-size:13px;color:var(--mut)}.eq b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+.prop{border:1px solid var(--acc);border-radius:10px;padding:12px;margin:8px 0}
+.prop .row{margin-top:8px}
+.ag .full{grid-column:1/-1}
+@media(max-width:900px){.ag{grid-template-columns:1fr}}
+</style>
+    <section class="view" id="v-ag"><div class="ag">
+      <div class="card">
+        <h3>Marjele agentului (bani virtuali)</h3>
+        <label>Capital virtual <input type="number" id="gCap" min="100" step="100"> €</label>
+        <label>Maxim pe tranzacție <input type="number" id="gPer" min="1" max="100" step="1"> % din capital</label>
+        <label>Stop-loss <input type="number" id="gSl" min=".5" step=".5"> %</label>
+        <label>Take-profit <input type="number" id="gTp" min=".5" step=".5"> %</label>
+        <label>Durata maximă a unei poziții <input type="number" id="gMh" min="1" step="1"> ore</label>
+        <label>Pierdere maximă pe zi <input type="number" id="gDl" min=".5" step=".5"> % din capital (apoi agentul se oprește până mâine)</label>
+        <label>Poziții deschise simultan, maxim <input type="number" id="gMp" min="1" step="1"></label>
+        <h3 style="margin-top:14px">Regulile tale de intrare (doar cumpărare)</h3>
+        <label><input type="checkbox" id="gRp"> Tipar bullish cu avantaj semnificativ statistic, în trend ascendent</label>
+        <label><input type="checkbox" id="gRx"> Media de 20 de ore trece peste media de 50</label>
+        <label><input type="checkbox" id="gRr"> RSI sub 30 (supravânzare)</label>
+        <label><input type="checkbox" id="gEx"> Propune ieșirea la un semnal opus (tipar bearish semnificativ sau încrucișare în jos)</label>
+        <label><input type="checkbox" id="gLe"> Învățare: suspendă o regulă care, după 20 de tranzacții, are rezultat total negativ</label>
+        <label><input type="checkbox" id="gAu"> Mod autonom în aceste marje (doar bani virtuali)</label>
+        <p class="small">Agentul folosește instrumentele urmărite de scaner și rulează odată cu el. Nu trimite ordine la niciun broker și nu folosește bani reali. Stop-loss și take-profit se execută automat, ca ordinele atașate la intrare.</p>
+        <div class="row"><button class="btn" id="gReset">Resetează contul virtual</button></div>
+      </div>
+      <div class="card">
+        <div class="eq" id="gEq"></div>
+        <h3>Propuneri care așteaptă acceptul tău</h3><div id="gProps"></div>
+        <h3 style="margin-top:14px">Poziții deschise</h3><div id="gPos"></div>
+      </div>
+      <div class="card full">
+        <h3>Ce a învățat: rezultatele fiecărei reguli</h3>
+        <div style="overflow-x:auto"><table class="stack" id="gRules"></table></div>
+        <h3 style="margin-top:14px">Istoric tranzacții virtuale</h3>
+        <div style="overflow-x:auto;max-height:360px"><table class="stack" id="gHist"></table></div>
+      </div>
+    </div></section>
+
+<style>
+.sim{padding:14px 18px;display:grid;gap:14px}
+.ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
+.ctl label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.ctl input[type=number]{width:130px}
+.th{display:flex;gap:6px;flex-wrap:wrap}
+.th label{display:flex;align-items:center;gap:5px;background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;min-height:40px;color:var(--ink);font-size:14px;cursor:pointer}
+.th label:has(input:checked){border-color:var(--acc)}
+.big{font-size:30px;line-height:1.15;font-weight:600;margin:4px 0 8px}
+.hist{display:flex;align-items:flex-end;gap:2px;height:150px;margin:14px 0 4px;border-bottom:1px solid var(--ln)}
+.hist i{flex:1;background:var(--dn);border-radius:2px 2px 0 0;min-height:1px}
+.hist i.p{background:var(--up)}
+.hx{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.pos{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);font-variant-numeric:tabular-nums}
+.pos small{display:block;color:var(--mut);font-size:12px}
+.pos button{background:none;border:1px solid var(--ln);border-radius:8px;min-height:36px;padding:4px 10px}
+@media(max-width:700px){.pos{grid-template-columns:1fr 1fr}}
+</style>
+    <section class="view" id="v-sim"><div class="sim">
+      <div class="card">
+        <h3>Ce se poate întâmpla cu banii tăi în următoarele 24 de ore</h3>
+        <div class="ctl">
+          <label>Sumă (€)<input id="sAm" type="number" min="1" step="10" value="100"></label>
+          <label>Efect de levier<select id="sLev"></select></label>
+          <div><div class="small" style="margin-bottom:4px">Praguri de câștig și pierdere</div><div class="th" id="sTh"></div></div>
+          <button class="btn pri" id="sBuy">Simulează cumpărarea acum</button>
+        </div>
+        <div id="sOut" style="margin-top:14px"></div>
+      </div>
+      <div class="card"><h3>Poziții simulate (bani virtuali), urmărite live</h3><div id="sPos"></div></div>
+    </div></section>
+
+    <section class="view" id="v-all"><div id="allq"></div></section>
+
+<style>
+.gd{padding:18px;max-width:1240px}
+.gd h3{font-size:24px;margin:8px 0 10px;line-height:1.15}
+.gd p,.gd li{max-width:75ch}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:12px 0 28px}
+.pc{background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.pc b{display:block}
+.pc p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.lit{display:grid;gap:8px;margin:10px 0 28px;padding:0;list-style:none}
+.lit li{background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:10px 14px}
+.lit li span{color:var(--mut);font-size:14px;display:block}
+</style>
+    <section class="view" id="v-gd"><div class="gd" id="gdBox"></div></section>
+  </main>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.modal .card{width:min(620px,100%);max-height:90vh;overflow:auto}
+.modal label{display:grid;gap:4px;margin:12px 0;font-size:14px;color:var(--mut)}
+.modal input{width:100%}
+</style>
+<div class="modal" id="mset" role="dialog" aria-modal="true" aria-labelledby="msetT">
+  <div class="card">
+    <h3 id="msetT" style="font-size:20px;color:var(--ink)">Setări și chei</h3>
+    <p class="small">Cheile stau doar în browserul tău, pe acest calculator. Aplicația le trimite numai serviciului căruia îi aparțin.</p>
+    <label>Cheie Twelve Data (gratuită, opțională): analiza lumânărilor pentru ETF-uri SUA, aur, argint, platină și valute
+      <input id="kTd" type="password" autocomplete="off" placeholder="cheie de pe twelvedata.com"></label>
+    <label>Cheie API Anthropic (opțională): Claude integrat în aplicație. Se plătește separat, per utilizare.
+      <input id="kAn" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
+    <label>Model Claude
+      <input id="kMd" autocomplete="off" placeholder="claude-sonnet-5-5"></label>
+    <label>Categoria ta la Tradeville (pentru calculatorul de costuri)
+      <select id="kTv"><option value="0.38">Standard (estimat 0,38%)</option><option value="0.27">Platinum (0,27%)</option></select></label>
+    <div class="row"><button class="btn pri" id="bSave">Salvează</button><button class="btn" id="bClose">Închide</button></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+/*ENGINE*/
+const PAT={
+  hammer:['Ciocan (Hammer)',1,'Ciocan'],
+  hang:['Spânzuratul (Hanging Man)',-1,'Spânz.'],
+  ihammer:['Ciocan inversat',1,'Cioc.inv'],
+  star:['Stea căzătoare (Shooting Star)',-1,'Stea c.'],
+  bengulf:['Înghițire bullish (Engulfing)',1,'Îngh+'],
+  sengulf:['Înghițire bearish (Engulfing)',-1,'Îngh−'],
+  bharami:['Harami bullish',1,'Har+'],
+  sharami:['Harami bearish',-1,'Har−'],
+  pierce:['Linia de străpungere (Piercing)',1,'Străp.'],
+  dark:['Nor negru (Dark Cloud Cover)',-1,'Nor'],
+  morning:['Steaua dimineții (Morning Star)',1,'Dim.'],
+  evening:['Steaua serii (Evening Star)',-1,'Seara'],
+  soldiers:['Trei soldați albi',1,'3S'],
+  crows:['Trei corbi negri',-1,'3C'],
+  bmaru:['Marubozu bullish',1,'Mar+'],
+  smaru:['Marubozu bearish',-1,'Mar−'],
+  doji:['Doji (indecizie)',0,'Doji']
+};
+function sma(a,n){const o=new Array(a.length).fill(null);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=n)s-=a[i-n];if(i>=n-1)o[i]=s/n}return o}
+function rsi(a,n=14){const o=new Array(a.length).fill(null);if(a.length<=n)return o;let g=0,l=0;for(let i=1;i<=n;i++){const d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}g/=n;l/=n;o[n]=l===0?100:100-100/(1+g/l);for(let i=n+1;i<a.length;i++){const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o[i]=l===0?100:100-100/(1+g/l)}return o}
+function prep(c){const cl=c.map(b=>b.c);return{s10:sma(cl,10),s20:sma(cl,20),s50:sma(cl,50),ab:sma(c.map(b=>Math.abs(b.c-b.o)),14),r:rsi(cl)}}
+function trend(c,P,i){if(i<15||P.s10[i]==null||P.s10[i-5]==null)return 0;if(c[i].c<P.s10[i]&&P.s10[i]<P.s10[i-5])return -1;if(c[i].c>P.s10[i]&&P.s10[i]>P.s10[i-5])return 1;return 0}
+function detect(c,P,i){
+  if(i<20)return[];
+  const x=c[i],p=c[i-1],q=c[i-2],ab=P.ab[i-1]||1e-12,out=[];
+  const B=b=>Math.abs(b.c-b.o),R=b=>(b.h-b.l)||1e-12,U=b=>b.c>b.o,D=b=>b.c<b.o,UW=b=>b.h-Math.max(b.o,b.c),LW=b=>Math.min(b.o,b.c)-b.l,mid=b=>(b.o+b.c)/2;
+  const t1=trend(c,P,i-1),t3=trend(c,P,i-3);
+  if(B(x)<=.1*R(x)){if(R(x)>.5*ab)out.push('doji')}
+  else{
+    if(LW(x)>=2*B(x)&&UW(x)<=.15*R(x)){if(t1<0)out.push('hammer');else if(t1>0)out.push('hang')}
+    if(UW(x)>=2*B(x)&&LW(x)<=.15*R(x)){if(t1<0)out.push('ihammer');else if(t1>0)out.push('star')}
+    if(B(x)>=1.3*ab&&UW(x)+LW(x)<=.06*R(x))out.push(U(x)?'bmaru':'smaru');
+  }
+  if(D(p)&&U(x)&&x.o<=p.c&&x.c>=p.o&&B(x)>B(p)&&t1<0)out.push('bengulf');
+  if(U(p)&&D(x)&&x.o>=p.c&&x.c<=p.o&&B(x)>B(p)&&t1>0)out.push('sengulf');
+  if(D(p)&&B(p)>=ab&&U(x)&&x.o>p.c&&x.c<p.o&&B(x)<.6*B(p)&&t1<0)out.push('bharami');
+  if(U(p)&&B(p)>=ab&&D(x)&&x.o<p.c&&x.c>p.o&&B(x)<.6*B(p)&&t1>0)out.push('sharami');
+  if(D(p)&&B(p)>=ab&&U(x)&&x.o<p.c&&x.c>mid(p)&&x.c<p.o&&t1<0)out.push('pierce');
+  if(U(p)&&B(p)>=ab&&D(x)&&x.o>p.c&&x.c<mid(p)&&x.c>p.o&&t1>0)out.push('dark');
+  if(D(q)&&B(q)>=ab&&B(p)<=.5*ab&&U(x)&&B(x)>=.5*ab&&x.c>mid(q)&&t3<0)out.push('morning');
+  if(U(q)&&B(q)>=ab&&B(p)<=.5*ab&&D(x)&&B(x)>=.5*ab&&x.c<mid(q)&&t3>0)out.push('evening');
+  if([q,p,x].every(b=>U(b)&&B(b)>=.6*ab&&UW(b)<=.3*B(b))&&p.c>q.c&&x.c>p.c&&p.o>=q.o&&p.o<=q.c&&x.o>=p.o&&x.o<=p.c)out.push('soldiers');
+  if([q,p,x].every(b=>D(b)&&B(b)>=.6*ab&&LW(b)<=.3*B(b))&&p.c<q.c&&x.c<p.c&&p.o<=q.o&&p.o>=q.c&&x.o<=p.o&&x.o>=p.c)out.push('crows');
+  return out;
+}
+function backtest(c,P,h){
+  const m={};let up=0,n=0;
+  for(let i=20;i<c.length-1-h;i++){
+    const r=(c[i+h].c-c[i].c)/c[i].c;n++;if(r>0)up++;
+    for(const k of detect(c,P,i)){
+      const d=PAT[k][1],s=m[k]||(m[k]={n:0,w:0,sum:0});s.n++;
+      if(d){if(r*d>0)s.w++;s.sum+=r*d}else s.sum+=Math.abs(r);
+    }
+  }
+  return{m,base:n?up/n:.5,n};
+}
+function predict(c,P,bt){
+  const L=c.length-2;if(L<60)return null;
+  const found=[];let score=0;
+  for(let a=0;a<3;a++){
+    const i=L-a,w=[1,.6,.35][a];
+    for(const k of detect(c,P,i)){
+      const d=PAT[k][1],s=bt.m[k];let wr=null,edge=null,z=0;
+      if(s&&d&&s.n){const b=d>0?bt.base:1-bt.base;wr=s.w/s.n;edge=wr-b;z=edge/Math.sqrt(Math.max(b*(1-b),.01)/s.n)}
+      const sig=Math.abs(z)>=1.65&&s&&s.n>=20;
+      found.push({k,ago:a,d,n:s?s.n:0,wr,edge,sig});
+      if(d&&sig)score+=w*d*Math.max(-.15,Math.min(.15,edge));
+    }
+  }
+  const t=P.s20[L]!=null&&P.s50[L]!=null?Math.sign(P.s20[L]-P.s50[L]):0;
+  score+=.01*t;
+  const r=P.r[L];
+  if(r!=null){if(r>70)score-=.01;else if(r<30)score+=.01}
+  const a=Math.abs(score),dir=score>0?'bullish':'bearish';
+  const label=a<.025?'Neutru':(a<.06?'Ușor '+dir:'Moderat '+dir);
+  const conf=found.some(f=>f.sig&&f.n>=30)?'medie':'scăzută';
+  return{score,label,conf,found,trend:t,rsi:r,L};
+}
+/* ferestre de 24h pe lumânări orare: rezultat final, maxim atins în sus și în jos */
+function windows(c,sec=86400){
+  const out=[];if(!c.length)return out;const end=c[c.length-1].t;let k=0;
+  for(let i=0;i<c.length;i++){
+    const T=c[i].t+sec;if(T>end)break;if(k<i)k=i;
+    while(k+1<c.length&&c[k+1].t<=T)k++;
+    let hi=-Infinity,lo=Infinity;for(let j=i+1;j<=k;j++){if(c[j].h>hi)hi=c[j].h;if(c[j].l<lo)lo=c[j].l}
+    const p0=c[i].c;out.push({r:c[k].c/p0-1,up:k>i?Math.max(0,hi/p0-1):0,dn:k>i?Math.max(0,1-lo/p0):0});
+  }
+  return out;
+}
+/* volatilitatea recentă față de cea medie (clusterizarea volatilității) */
+function volK(c){
+  const r=[];for(let i=1;i<c.length;i++)r.push(Math.log(c[i].c/c[i-1].c));
+  if(r.length<50)return 1;
+  const sd=a=>{const m=a.reduce((s,x)=>s+x,0)/a.length;return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length)};
+  const rec=r.slice(-Math.max(168,Math.floor(r.length/10))),all=sd(r);
+  return all?Math.max(.5,Math.min(2.5,sd(rec)/all)):1;
+}
+function quant(a,q){const s=[...a].sort((x,y)=>x-y);if(!s.length)return 0;const p=(s.length-1)*q,f=Math.floor(p);return s[f]+(s[Math.min(f+1,s.length-1)]-s[f])*(p-f)}
+function simulate(W,k,L,cost){
+  return{R:W.map(w=>Math.max(-1,L*w.r*k-cost)),UP:W.map(w=>L*w.up*k),DN:W.map(w=>Math.min(1,L*w.dn*k))};
+}
+/*END*/
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={};try{S=JSON.parse(localStorage.getItem('terminal_piete')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('terminal_piete',JSON.stringify(S))}catch(e){}};
+const TZ=-new Date().getTimezoneOffset()*60;
+
+/* ---------- instrumente ---------- */
+const it=(tv,n,o={})=>({tv,n,...o});
+const G=[
+ {id:'us',name:'ETF SUA',kind:'us',note:'Top 10 după active. În widget, cotațiile ETF-urilor sunt întârziate ~15 min.',items:[
+  it('AMEX:VOO','Vanguard S&P 500',{td:'VOO',u:'S&P 500',x:'SXR8'}),
+  it('AMEX:IVV','iShares Core S&P 500',{td:'IVV',u:'S&P 500',x:'SXR8'}),
+  it('AMEX:SPY','SPDR S&P 500',{td:'SPY',u:'S&P 500',x:'SXR8'}),
+  it('AMEX:VTI','Vanguard Total Stock Market',{td:'VTI',u:'MSCI USA sau FTSE North America'}),
+  it('NASDAQ:QQQ','Invesco QQQ (Nasdaq 100)',{td:'QQQ',u:'Nasdaq 100',x:'SXRV'}),
+  it('AMEX:VUG','Vanguard Growth',{td:'VUG',u:'MSCI USA Growth'}),
+  it('AMEX:VEA','Vanguard FTSE Developed Markets',{td:'VEA',u:'MSCI World ex USA',x:'EXUS'}),
+  it('IEFA','iShares Core MSCI EAFE',{td:'IEFA',u:'MSCI World ex USA',x:'EXUS'}),
+  it('AMEX:VTV','Vanguard Value',{td:'VTV',u:'MSCI USA Value'}),
+  it('NASDAQ:BND','Vanguard Total Bond Market',{td:'BND',u:'Global Aggregate Bond'})]},
+ {id:'eu',name:'ETF Europa',kind:'eu',note:'UCITS pe Xetra (Frankfurt), plus ETF-ul BET de la București. Întârziere ~15 min în widget.',items:[
+  it('XETR:SXR8','iShares Core S&P 500 UCITS',{td:'SXR8',tdx:'XETR'}),
+  it('XETR:EUNL','iShares Core MSCI World UCITS',{td:'EUNL',tdx:'XETR'}),
+  it('XETR:VUAA','Vanguard S&P 500 UCITS (Acc)',{td:'VUAA',tdx:'XETR'}),
+  it('XETR:VWCE','Vanguard FTSE All-World UCITS (Acc)',{td:'VWCE',tdx:'XETR'}),
+  it('XETR:IS3N','iShares Core MSCI EM IMI UCITS',{td:'IS3N',tdx:'XETR'}),
+  it('XETR:XDWD','Xtrackers MSCI World UCITS',{td:'XDWD',tdx:'XETR'}),
+  it('XETR:SXRV','iShares Nasdaq 100 UCITS',{td:'SXRV',tdx:'XETR'}),
+  it('XETR:EXSA','iShares STOXX Europe 600',{td:'EXSA',tdx:'XETR'}),
+  it('XETR:IUSQ','iShares MSCI ACWI UCITS',{td:'IUSQ',tdx:'XETR'}),
+  it('XETR:EXS1','iShares Core DAX',{td:'EXS1',tdx:'XETR'}),
+  it('BVB:TVBETETF','Patria BET ETF (București)',{kind:'bvb'})]},
+ {id:'as',name:'ETF Asia',kind:'as',note:'Bursele din Tokyo, Hong Kong și Taiwan nu apar în widget-urile gratuite. Folosesc ETF-urile pe Asia listate în SUA (intraday) și ETF-uri chinezești (doar închidere zilnică).',items:[
+  it('AMEX:EWJ','iShares MSCI Japan',{td:'EWJ',u:'MSCI Japan'}),
+  it('AMEX:FXI','iShares China Large-Cap',{td:'FXI',u:'MSCI China'}),
+  it('NASDAQ:MCHI','iShares MSCI China',{td:'MCHI',u:'MSCI China'}),
+  it('AMEX:EWT','iShares MSCI Taiwan',{td:'EWT',u:'MSCI Taiwan'}),
+  it('AMEX:EWY','iShares MSCI South Korea',{td:'EWY',u:'MSCI Korea'}),
+  it('INDA','iShares MSCI India',{td:'INDA',u:'MSCI India'}),
+  it('AMEX:KWEB','KraneShares China Internet',{td:'KWEB',u:'China Internet'}),
+  it('AMEX:EWH','iShares MSCI Hong Kong',{td:'EWH',u:'MSCI Hong Kong'}),
+  it('AMEX:VPL','Vanguard FTSE Pacific',{td:'VPL',u:'FTSE Developed Asia Pacific'}),
+  it('NASDAQ:AAXJ','iShares MSCI Asia ex Japan',{td:'AAXJ',u:'MSCI EM Asia'}),
+  it('SSE:510300','CSI 300 ETF (Shanghai)',{eod:1,u:'CSI 300 / MSCI China A'}),
+  it('SSE:510050','SSE 50 ETF (Shanghai)',{eod:1,u:'MSCI China A'}),
+  it('SZSE:159919','CSI 300 ETF (Shenzhen)',{eod:1,u:'CSI 300 / MSCI China A'})]},
+ {id:'ai',name:'Acțiuni AI',kind:'st',note:'Cele mai mari companii legate de inteligența artificială. Acțiunile individuale se pot cumpăra direct din UE. Întârziere ~15 min în widget.',items:[
+  ['NASDAQ:NVDA','Nvidia'],['NASDAQ:MSFT','Microsoft'],['NASDAQ:GOOGL','Alphabet (Google)'],['NASDAQ:AMZN','Amazon'],['NASDAQ:META','Meta Platforms'],
+  ['NASDAQ:AVGO','Broadcom'],['NYSE:TSM','TSMC'],['NASDAQ:AMD','AMD'],['NYSE:ORCL','Oracle'],['NASDAQ:PLTR','Palantir']
+  ].map(([s,n])=>it(s,n,{td:s.split(':')[1]}))},
+ {id:'mem',name:'Memorie',kind:'st',note:'Producători de cipuri de memorie (DRAM, HBM, NAND) și de stocare. Samsung, SK hynix și Kioxia nu apar în widget-urile gratuite.',items:[
+  it('NASDAQ:MU','Micron Technology',{td:'MU'}),
+  it('KRX:000660','SK hynix (Seul)',{kind:'stx',nw:1}),
+  it('KRX:005930','Samsung Electronics (Seul)',{kind:'stx',nw:1}),
+  it('NASDAQ:SNDK','SanDisk',{td:'SNDK'}),
+  it('NASDAQ:WDC','Western Digital',{td:'WDC'}),
+  it('NASDAQ:STX','Seagate Technology',{td:'STX'}),
+  it('TSE:285A','Kioxia (Tokyo)',{kind:'stx',nw:1}),
+  it('NASDAQ:NTAP','NetApp',{td:'NTAP'}),
+  it('NYSE:PSTG','Pure Storage',{td:'PSTG'}),
+  it('NASDAQ:RMBS','Rambus',{td:'RMBS'})]},
+ {id:'en',name:'Energie',kind:'st',note:'Cele mai mari companii energetice accesibile (petrol și gaze, electricitate, echipamente), plus trei companii de la București.',items:[
+  it('NYSE:XOM','Exxon Mobil',{td:'XOM'}),
+  it('NYSE:CVX','Chevron',{td:'CVX'}),
+  it('NYSE:GEV','GE Vernova',{td:'GEV'}),
+  it('NYSE:SHEL','Shell',{td:'SHEL'}),
+  it('NYSE:TTE','TotalEnergies',{td:'TTE'}),
+  it('NYSE:NEE','NextEra Energy',{td:'NEE'}),
+  it('XETR:ENR','Siemens Energy',{td:'ENR',tdx:'XETR'}),
+  it('BME:IBE','Iberdrola',{td:'IBE',tdx:'BME'}),
+  it('NYSE:COP','ConocoPhillips',{td:'COP'}),
+  it('NASDAQ:CEG','Constellation Energy',{td:'CEG'}),
+  it('BVB:H2O','Hidroelectrica (București)',{kind:'bvb'}),
+  it('BVB:SNP','OMV Petrom (București)',{kind:'bvb'}),
+  it('BVB:SNG','Romgaz (București)',{kind:'bvb'})]},
+ {id:'mt',name:'Metale',kind:'mt',note:'Prețuri spot în timp real. Analiza aurului folosește PAXG (token acoperit cu aur) ca sursă live gratuită.',items:[
+  it('OANDA:XAUUSD','Aur (XAU/USD)',{td:'XAU/USD',bn:'PAXGUSDT',bnNote:'PAXG, aproximare a aurului'}),
+  it('OANDA:XAGUSD','Argint (XAG/USD)',{td:'XAG/USD'}),
+  it('OANDA:XPTUSD','Platină (XPT/USD)',{td:'XPT/USD'})]},
+ {id:'fx',name:'Valute',kind:'fx',note:'Valutele sunt în timp real. EUR/USD are și sursă live gratuită pentru analiză.',items:[
+  it('FX:EURUSD','EUR/USD',{td:'EUR/USD',bn:'EURUSDT',bnNote:'EUR/USDT, aproximare EUR/USD'}),
+  it('FX:GBPUSD','GBP/USD',{td:'GBP/USD'}),
+  it('FX:USDCHF','USD/CHF',{td:'USD/CHF'}),
+  it('FX:EURCHF','EUR/CHF',{td:'EUR/CHF'}),
+  it('FX:EURGBP','EUR/GBP',{td:'EUR/GBP'}),
+  it('FX_IDC:EURRON','EUR/RON',{td:'EUR/RON'}),
+  it('FX_IDC:USDRON','USD/RON',{td:'USD/RON'}),
+  it('FX_IDC:CHFRON','CHF/RON',{td:'CHF/RON'}),
+  it('FX_IDC:GBPRON','GBP/RON',{td:'GBP/RON'})]},
+ {id:'cr',name:'Crypto',kind:'cr',note:'Top 10 după capitalizare, fără stablecoins. Live, cu analiză completă.',items:[
+  ['BTC','Bitcoin'],['ETH','Ethereum'],['XRP','XRP'],['BNB','BNB'],['SOL','Solana'],['TRX','TRON'],['DOGE','Dogecoin'],['ADA','Cardano'],['LINK','Chainlink'],['BCH','Bitcoin Cash']
+  ].map(([s,n])=>it('BINANCE:'+s+'USDT',n+' ('+s+')',{bn:s+'USDT',td:s+'/USD'}))}
+];
+G.forEach(g=>g.items.forEach(i=>{i.kind=i.kind||g.kind}));
+
+/* ---------- ceas și sesiuni ---------- */
+const MK=[['New York','America/New_York',[[570,960]]],['Xetra','Europe/Berlin',[[540,1050]]],['București','Europe/Bucharest',[[600,1065]]],['Tokyo','Asia/Tokyo',[[540,690],[750,930]]],['Shanghai','Asia/Shanghai',[[570,690],[780,900]]],['Crypto 24/7',null,null]];
+function isOpen(tz,rg){if(!tz)return true;const d=new Date(new Date().toLocaleString('en-US',{timeZone:tz}));const w=d.getDay();if(w===0||w===6)return false;const m=d.getHours()*60+d.getMinutes();return rg.some(([a,b])=>m>=a&&m<b)}
+function tick(){
+  $('#clock').textContent=new Date().toLocaleString('ro-RO',{weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('#mk').innerHTML=MK.map(([n,tz,rg])=>`<span class="chip ${isOpen(tz,rg)?'on':''}" title="Fără sărbători legale">${n}</span>`).join('');
+}
+tick();setInterval(tick,1000);
+
+/* ---------- widget-uri TradingView ---------- */
+function embed(el,name,cfg){
+  el.innerHTML='';
+  const w=document.createElement('div');w.className='tradingview-widget-container';w.style.height='100%';
+  const i=document.createElement('div');i.className='tradingview-widget-container__widget';i.style.height='100%';
+  const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-'+name+'.js';s.async=true;s.text=JSON.stringify(cfg);
+  w.append(i,s);el.append(w);
+}
+embed($('#tape'),'ticker-tape',{symbols:[
+  {proName:'OANDA:XAUUSD',title:'Aur'},{proName:'OANDA:XAGUSD',title:'Argint'},{proName:'OANDA:XPTUSD',title:'Platină'},
+  {proName:'FX:EURUSD',title:'EUR/USD'},{proName:'FX_IDC:EURRON',title:'EUR/RON'},{proName:'FX:GBPUSD',title:'GBP/USD'},{proName:'FX:USDCHF',title:'USD/CHF'},
+  {proName:'BINANCE:BTCUSDT',title:'Bitcoin'},{proName:'BINANCE:ETHUSDT',title:'Ethereum'},{proName:'AMEX:SPY',title:'S&P 500 (SPY)'},{proName:'XETR:EUNL',title:'MSCI World'}],
+  showSymbolLogo:true,isTransparent:true,displayMode:'adaptive',colorTheme:'dark',locale:'en'});
+
+function loadTV(){
+  const el=$('#tvchart');el.innerHTML='';
+  if(cur.nw){const u='https://www.tradingview.com/symbols/'+cur.tv.replace(':','-')+'/';
+    el.innerHTML=`<div style="padding:24px;max-width:60ch"><p>Bursa ${cur.tv.startsWith('KRX')?'din Seul':'din Tokyo'} nu e disponibilă în widget-urile gratuite TradingView, deci graficul nu poate fi afișat aici.</p><p><a href="${u}" target="_blank" rel="noopener">Deschide ${esc(cur.n)} pe TradingView</a> (cont gratuit) sau urmărește-o în Interactive Brokers.</p></div>`;
+    $('#tvta').innerHTML='';return}
+  if(!window.TradingView){el.innerHTML='<p class="m" style="padding:20px">Graficul TradingView nu s-a încărcat. Verifică conexiunea la internet.</p>';}
+  else new TradingView.widget({autosize:true,symbol:cur.tv,interval:cur.eod?'D':'60',timezone:'Europe/Bucharest',theme:'dark',style:'1',locale:'en',
+    enable_publishing:false,allow_symbol_change:true,withdateranges:true,hide_side_toolbar:false,
+    studies:['MASimple@tv-basicstudies','RSI@tv-basicstudies'],container_id:'tvchart'});
+  embed($('#tvta'),'technical-analysis',{interval:'1h',width:'100%',height:'100%',isTransparent:false,symbol:cur.tv,showIntervalTabs:true,displayMode:'single',locale:'en',colorTheme:'dark'});
+}
+let allLoaded=false;
+function loadAll(){
+  if(allLoaded)return;allLoaded=true;
+  embed($('#allq'),'market-quotes',{width:'100%',height:'100%',isTransparent:true,colorTheme:'dark',locale:'en',showSymbolLogo:true,
+    symbolsGroups:G.map(g=>({name:g.name,originalName:g.name,symbols:g.items.filter(i=>!i.nw).map(i=>({name:i.tv,displayName:i.n}))}))});
+}
+
+/* ---------- listă și selecție ---------- */
+let grp=G[0],cur=G[0].items[0],view='tv';
+const P={}; // prețuri live Binance
+function renderGroups(){$('#grp').innerHTML=G.map(g=>`<button data-g="${g.id}" class="${g===grp?'on':''}">${g.name}</button>`).join('')}
+function pxHtml(bn){const p=P[bn];if(!p)return bn?'…':'';const ch=(p.c-p.o)/p.o*100;return `${fmt(p.c)}<em class="${ch>=0?'u':'d'}">${ch>=0?'+':''}${ch.toFixed(2)}%</em>`}
+function renderList(){
+  $('#note').textContent=grp.note;
+  $('#list').innerHTML=grp.items.map((i,k)=>`<button class="it ${i===cur?'on':''}" data-k="${k}"><span><b>${esc(i.n)}</b><small>${esc(i.tv)}${i.eod?' · închidere zilnică':''}</small></span><span class="px" data-bn="${i.bn||''}">${pxHtml(i.bn)}</span></button>`).join('');
+}
+function fmt(v){if(v==null||isNaN(v))return '—';const a=Math.abs(v);return v.toLocaleString('en-US',{maximumFractionDigits:a<1?5:a<10?4:2,minimumFractionDigits:a<1?4:2})}
+function prec(v){const a=Math.abs(v);return a<1?5:a<10?4:2}
+function srcOf(i){if(i.bn)return 'bn';if(i.td&&S.td)return 'td';return null}
+function srcLabel(){const s=srcOf(cur);$('#src').textContent=s==='bn'?'Analiză: live Binance'+(cur.bnNote?' ('+cur.bnNote+')':''):s==='td'?'Analiză: Twelve Data (actualizare la 60 s)':'Analiză: adaugă cheia Twelve Data'}
+function pick(i){
+  cur=i;renderList();watchBtn();$('#nm').textContent=i.n;$('#sym').textContent=i.tv;srcLabel();setLive();
+  history.replaceState(null,'','#'+view);
+  ansHist=[];renderAns();
+  if(view==='tv')loadTV();if(view==='an')loadAn();if(view==='tr')renderTrade();if(view==='sim')loadSim();
+}
+function setLive(v){const p=v??(cur.bn&&P[cur.bn]?.c);$('#live').textContent=p?fmt(p):'';}
+$('#grp').onclick=e=>{const b=e.target.closest('button');if(!b)return;grp=G.find(g=>g.id===b.dataset.g);renderGroups();pick(grp.items[0])};
+$('#list').onclick=e=>{const b=e.target.closest('.it');if(b)pick(grp.items[+b.dataset.k])};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+function show(v){
+  view=v;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  try{const ab=document.querySelector('#tabs button.on');const t=$('#tabs');t.scrollLeft=ab.offsetLeft-t.clientWidth/2+ab.clientWidth/2}catch(e){}
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+  if(v!=='an')stopFeeds();
+  if(v!=='sim'){clearInterval(simPoll);simPoll=null;simTok++}
+  if(v==='ag')renderAG();
+  if(v==='al'){unread=0;$('#alN').style.display='none';renderFeed();renderScan()}
+  if(v==='tv')loadTV();if(v==='an')loadAn();if(v==='tr')renderTrade();if(v==='all')loadAll();if(v==='gd')renderGuide();if(v==='sim')loadSim();
+}
+
+/* ---------- prețuri live pentru listă (Binance mini-ticker) ---------- */
+function openTickers(){
+  const syms=[...new Set(G.flatMap(g=>g.items).map(i=>i.bn).filter(Boolean))];
+  let ws;try{ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+syms.map(s=>s.toLowerCase()+'@miniTicker').join('/'))}catch(e){return}
+  ws.onmessage=e=>{const d=JSON.parse(e.data).data;if(!d)return;P[d.s]={c:+d.c,o:+d.o};ALL.filter(i=>i.bn===d.s).forEach(i=>{checkPrice(i.tv,+d.c);agCheck(i.tv,+d.c)});
+    document.querySelectorAll(`.px[data-bn="${d.s}"]`).forEach(el=>el.innerHTML=pxHtml(d.s));
+    if(cur.bn===d.s&&!(view==='an'&&kws))setLive(+d.c)};
+  ws.onclose=()=>setTimeout(openTickers,5000);
+}
+openTickers();
+
+/* ---------- analiză: date + grafic ---------- */
+let chart,cs,vs,s20,s50,bars=[],kws=null,poll=null,tok=0,ivl=S.ivl||'1h',hz=+S.hz||5,last={};
+$('#ivl').value=ivl;$('#hz').value=String(hz);
+$('#ivl').onchange=e=>{ivl=S.ivl=e.target.value;save();loadAn()};
+$('#hz').onchange=e=>{hz=S.hz=+e.target.value;save();analyze()};
+$('#mkOn').onchange=()=>analyze();
+const msg=t=>{const m=$('#msg');m.innerHTML=t||'';m.classList.toggle('on',!!t)};
+const status=t=>$('#st').textContent=t;
+function stopFeeds(){tok++;if(kws){kws.onclose=null;try{kws.close()}catch(e){}kws=null}clearInterval(poll);poll=null}
+function ensureChart(){
+  if(chart||!window.LightweightCharts)return;
+  chart=LightweightCharts.createChart($('#lwc'),{autoSize:true,layout:{background:{color:'transparent'},textColor:'#9a9ca3',fontFamily:'Geist, system-ui'},
+    grid:{vertLines:{color:'#232428'},horzLines:{color:'#232428'}},rightPriceScale:{borderColor:'#2e3035'},timeScale:{borderColor:'#2e3035',timeVisible:true},crosshair:{mode:0}});
+  cs=chart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderVisible:false,wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
+  vs=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol',lastValueVisible:false,priceLineVisible:false});
+  chart.priceScale('vol').applyOptions({scaleMargins:{top:.82,bottom:0}});
+  s20=chart.addLineSeries({color:'#ff4f00',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  s50=chart.addLineSeries({color:'#7aa2ff',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+}
+async function bnGet(q){
+  let err;
+  for(const h of['https://api.binance.com','https://data-api.binance.vision']){
+    try{const r=await fetch(h+q);if(r.ok){const a=await r.json();return a.map(k=>({t:k[0]/1000,o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}err=new Error('Binance '+r.status)}catch(e){err=e}
+  }
+  throw err;
+}
+const bnKlines=(sym,iv)=>bnGet(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=1000`);
+async function bnHourly(sym){
+  const b=await bnKlines(sym,'1h');
+  const a=await bnGet(`/api/v3/klines?symbol=${sym}&interval=1h&limit=1000&endTime=${b[0].t*1000-1}`).catch(()=>[]);
+  return a.concat(b);
+}
+const TDI={'1m':'1min','5m':'5min','15m':'15min','1h':'1h','4h':'4h','1d':'1day'};
+async function tdSeries(i,iv,size=1000){
+  const u=`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(i.td)}${i.tdx?'&exchange='+i.tdx:''}&interval=${TDI[iv]}&outputsize=${size}&timezone=UTC&apikey=${encodeURIComponent(S.td)}`;
+  const j=await (await fetch(u)).json();
+  if(j.status==='error'||!j.values)throw new Error(j.message||'Twelve Data: răspuns gol');
+  return j.values.map(v=>{const d=v.datetime;return{t:Date.parse(d.length>10?d.replace(' ','T')+'Z':d+'T00:00:00Z')/1000,o:+v.open,h:+v.high,l:+v.low,c:+v.close,v:+(v.volume||0)}}).reverse();
+}
+async function loadAn(){
+  stopFeeds();const my=tok;ensureChart();
+  if(!chart){msg('Biblioteca de grafice nu s-a încărcat. Verifică conexiunea la internet și reîncarcă pagina.');return}
+  const src=srcOf(cur);bars=[];cs.setData([]);vs.setData([]);s20.setData([]);s50.setData([]);cs.setMarkers([]);
+  if(!src){
+    msg(cur.td?`Pentru analiza lumânărilor la ${esc(cur.n)} am nevoie de o cheie gratuită Twelve Data.<br><br><button class="btn pri" onclick="document.querySelector('#bset').click()">Adaugă cheia</button><br><br><span class="small">Graficul live din tabul „Grafic live” funcționează și fără ea.</span>`
+             :`Pentru ${esc(cur.n)} nu am o sursă de date gratuită care să permită analiza. Folosește tabul „Grafic live”.`);
+    renderAnalysis(null);status('');return;
+  }
+  msg('Se încarcă lumânările…');status('');
+  try{bars=src==='bn'?await bnKlines(cur.bn,ivl):await tdSeries(cur,ivl)}
+  catch(e){if(my!==tok)return;msg('Nu am putut încărca datele: '+esc(e.message||e)+(src==='td'?'<br><span class="small">Planul gratuit Twelve Data nu acoperă toate bursele (ex. Xetra) și permite 8 cereri pe minut.</span>':''));return}
+  if(my!==tok)return;
+  msg('');setData();analyze();
+  if(src==='bn')openKline(my);else poll=setInterval(()=>refreshTd(my),60000);
+  status(src==='bn'?'Live':'Actualizat '+new Date().toLocaleTimeString('ro-RO'));
+}
+async function refreshTd(my){try{const b=await tdSeries(cur,ivl);if(my!==tok)return;bars=b;setData(true);analyze();status('Actualizat '+new Date().toLocaleTimeString('ro-RO'))}catch(e){status('Eroare la actualizare')}}
+function setData(keepView){
+  if(!bars.length)return;
+  const p=prec(bars.at(-1).c);
+  cs.applyOptions({priceFormat:{type:'price',precision:p,minMove:10**-p}});
+  cs.setData(bars.map(b=>({time:b.t+TZ,open:b.o,high:b.h,low:b.l,close:b.c})));
+  vs.setData(bars.map(b=>({time:b.t+TZ,value:b.v,color:b.c>=b.o?'rgba(34,197,94,.35)':'rgba(239,68,68,.35)'})));
+  lines();
+  if(!keepView)chart.timeScale().setVisibleLogicalRange({from:Math.max(0,bars.length-160),to:bars.length+4});
+  setLive(bars.at(-1).c);
+}
+function lines(){
+  const Pp=prep(bars);
+  s20.setData(bars.map((b,i)=>Pp.s20[i]==null?null:{time:b.t+TZ,value:Pp.s20[i]}).filter(Boolean));
+  s50.setData(bars.map((b,i)=>Pp.s50[i]==null?null:{time:b.t+TZ,value:Pp.s50[i]}).filter(Boolean));
+}
+function openKline(my){
+  kws=new WebSocket(`wss://stream.binance.com:9443/ws/${cur.bn.toLowerCase()}@kline_${ivl}`);
+  kws.onmessage=e=>{
+    if(my!==tok)return;
+    const k=JSON.parse(e.data).k;if(!k)return;
+    const b={t:k.t/1000,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v},lb=bars.at(-1);
+    if(lb&&lb.t===b.t)bars[bars.length-1]=b;else if(!lb||b.t>lb.t){bars.push(b);if(bars.length>1500)bars.shift()}
+    cs.update({time:b.t+TZ,open:b.o,high:b.h,low:b.l,close:b.c});
+    vs.update({time:b.t+TZ,value:b.v,color:b.c>=b.o?'rgba(34,197,94,.35)':'rgba(239,68,68,.35)'});
+    setLive(b.c);
+    if(k.x){lines();analyze();if($('#autoC').checked)askClaude('');}
+  };
+  kws.onclose=()=>{if(my===tok)setTimeout(()=>{if(my===tok)openKline(my)},3000)};
+}
+
+/* ---------- analiză: tipare, statistici, înclinație ---------- */
+function analyze(){
+  if(!bars.length||!cs){renderAnalysis(null);return}
+  const Pp=prep(bars),bt=backtest(bars,Pp,hz),pr=predict(bars,Pp,bt);
+  last={Pp,bt,pr};
+  const mk=[];
+  if($('#mkOn').checked){
+    for(let i=Math.max(20,bars.length-400);i<=bars.length-2;i++){
+      for(const k of detect(bars,Pp,i)){const d=PAT[k][1];if(!d)continue;
+        mk.push({time:bars[i].t+TZ,position:d>0?'belowBar':'aboveBar',color:d>0?'#22c55e':'#ef4444',shape:d>0?'arrowUp':'arrowDown',text:PAT[k][2]})}
+    }
+  }
+  cs.setMarkers(mk);
+  renderAnalysis(pr,bt);
+}
+function pct(x){return (x*100).toFixed(1)+'%'}
+function renderAnalysis(pr,bt){
+  if(!pr){$('#bias').textContent='—';$('#why').innerHTML='';$('#mi').style.left='50%';$('#bt').innerHTML='';return}
+  const pos=pr.score>0,neu=pr.label==='Neutru';
+  $('#bias').innerHTML=`<span class="${neu?'':pos?'u':'d'}">${pr.label}</span>`;
+  $('#mi').style.left=(50+Math.max(-1,Math.min(1,pr.score/.12))*50)+'%';
+  const L=[];
+  L.push(`Încredere: <b>${pr.conf}</b>. Test pe ${bt.n} lumânări (${ivl}), orizont ${hz} lumânări.`);
+  L.push(`Rata de bază: prețul a fost mai sus după ${hz} lumânări în <b>${pct(bt.base)}</b> din cazuri.`);
+  L.push(pr.trend>0?'Trend: media de 20 peste media de 50 (ascendent).':pr.trend<0?'Trend: media de 20 sub media de 50 (descendent).':'Trend: nedefinit.');
+  if(pr.rsi!=null)L.push(`RSI 14: ${pr.rsi.toFixed(0)}${pr.rsi>70?' (supracumpărat)':pr.rsi<30?' (supravândut)':''}.`);
+  if(!pr.found.length)L.push('Niciun tipar clasic în ultimele 3 lumânări închise.');
+  pr.found.forEach(f=>{const nm=PAT[f.k][0],when=f.ago===0?'ultima lumânare închisă':f.ago===1?'acum 2 lumânări':'acum 3 lumânări';
+    L.push(f.d===0?`${nm} pe ${when}.`:`<b>${nm}</b> pe ${when}: ${f.n?`a funcționat în ${pct(f.wr)} din ${f.n} cazuri (avantaj ${f.edge>=0?'+':''}${(f.edge*100).toFixed(1)} pp față de bază, ${f.sig?'semnificativ statistic':'nesemnificativ, ignorat'})`:'nu are istoric pe acest instrument'}.`)});
+  $('#why').innerHTML=L.map(x=>`<li>${x}</li>`).join('');
+  const rows=Object.entries(bt.m).sort((a,b)=>b[1].n-a[1].n);
+  $('#btT').textContent=`Cum s-au comportat tiparele pe ${cur.n} (${ivl}, orizont ${hz})`;
+  $('#bt').innerHTML='<thead><tr><th>Tipar</th><th>Direcție</th><th class="n">Apariții</th><th class="n">Reușită</th><th class="n">Bază</th><th class="n">Avantaj</th><th class="n">Mișcare medie</th></tr></thead><tbody>'+
+    (rows.length?rows.map(([k,s])=>{const d=PAT[k][1];const wr=d?s.w/s.n:null,b=d>0?bt.base:1-bt.base,ed=d?wr-b:null;
+      return `<tr><td>${PAT[k][0]}</td><td>${d>0?'<span class="u">bullish</span>':d<0?'<span class="d">bearish</span>':'neutru'}</td><td class="n">${s.n}</td><td class="n">${d?pct(wr):'—'}</td><td class="n">${d?pct(b):'—'}</td><td class="n ${ed>0?'u':ed<0?'d':''}">${d?(ed>=0?'+':'')+(ed*100).toFixed(1)+' pp':'—'}</td><td class="n">${d?(s.sum/s.n*100).toFixed(2)+'%':'±'+(s.sum/s.n*100).toFixed(2)+'%'}</td></tr>`}).join('')
+     :'<tr><td colspan="7">Nicio apariție în datele încărcate.</td></tr>')+'</tbody>';
+}
+
+/* ---------- Claude ---------- */
+let ansHist=[],busy=false;
+const SYS='Ești un analist tehnic care lucrează în română, într-o aplicație de grafice pentru un investitor din România. Primești date reale de piață (lumânări OHLC, medii mobile, RSI, tipare de lumânări detectate automat și statistica lor istorică pe acest instrument). Reguli: (1) Te bazezi doar pe datele primite și spui când datele nu ajung. (2) Prezinți scenarii (bullish și bearish), niveluri de suport și rezistență luate din date și ce ar invalida fiecare scenariu. (3) Spui deschis că tiparele de lumânări au putere predictivă slabă și că statistica pe puține cazuri e zgomot. (4) Nu dai recomandări personalizate de cumpărare sau vânzare, mărimi de poziție sau promisiuni de câștig; nu ești consilier financiar. (5) Răspunsuri concise, cu titluri scurte și liste, maxim 250 de cuvinte dacă nu ți se cere altfel.';
+function ctx(){
+  const {Pp,bt,pr}=last;if(!bars.length||!pr)return null;
+  const L=bars.length-2,c=bars.slice(Math.max(0,L-59),L+1);
+  const hi=Math.max(...bars.slice(-101,-1).map(b=>b.h)),lo=Math.min(...bars.slice(-101,-1).map(b=>b.l));
+  const top=Object.entries(bt.m).filter(([k])=>PAT[k][1]).sort((a,b)=>b[1].n-a[1].n).slice(0,8)
+    .map(([k,s])=>`${PAT[k][0]}: ${s.n} apariții, reușită ${pct(s.w/s.n)}, mișcare medie ${(s.sum/s.n*100).toFixed(2)}%`).join('\n');
+  return `Instrument: ${cur.n} (${cur.tv}). Sursa datelor: ${srcOf(cur)==='bn'?'Binance live'+(cur.bnNote?' — '+cur.bnNote:''):'Twelve Data'}. Interval: ${ivl}. Ora locală: ${new Date().toLocaleString('ro-RO')}.
+Preț curent (lumânare în formare): ${bars.at(-1).c}
+SMA20: ${Pp.s20[L]?.toFixed(5)}  SMA50: ${Pp.s50[L]?.toFixed(5)}  RSI14: ${Pp.r[L]?.toFixed(1)}
+Maxim / minim ultimele 100 lumânări: ${hi} / ${lo}
+Tipare în ultimele 3 lumânări închise: ${pr.found.length?pr.found.map(f=>PAT[f.k][0]+' (acum '+(f.ago+1)+')').join(', '):'niciunul'}
+Statistică istorică pe acest instrument (orizont ${hz} lumânări, ${bt.n} lumânări testate, rata de bază de creștere ${pct(bt.base)}):
+${top||'fără apariții'}
+Înclinația calculată de aplicație: ${pr.label} (scor ${pr.score.toFixed(3)}, încredere ${pr.conf})
+Ultimele ${c.length} lumânări închise (timp UTC, open, high, low, close):
+${c.map(b=>[new Date(b.t*1000).toISOString().slice(0,16),b.o,b.h,b.l,b.c].join(',')).join('\n')}`;
+}
+function md(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^[-•]\s+/gm,'• ').replace(/\n/g,'<br>')}
+function renderAns(){
+  $('#ansNote').textContent=S.an?'':'Pentru Claude în aplicație adaugă o cheie API Anthropic în Setări. Altfel, trimite-mi o captură în chat și o analizez acolo.';
+  $('#ans').querySelectorAll('.qa').forEach(e=>e.remove());
+  ansHist.slice().reverse().forEach(h=>{const d=document.createElement('div');d.className='qa';d.innerHTML=`<div class="qq">${esc(h.q)}</div><div>${h.a==null?'Claude analizează…':md(h.a)}</div>`;$('#ans').append(d)});
+}
+async function askClaude(q){
+  if(busy)return;
+  if(!S.an){$('#bset').click();return}
+  const c=ctx();if(!c){ansHist.push({q:q||'Analiză',a:'Nu am încă date pentru acest instrument. Deschide-l în acest tab și așteaptă lumânările.'});renderAns();return}
+  const question=q||'Fă o analiză tehnică a graficului: trend, niveluri cheie, tiparele recente și cât de credibile sunt statistic, scenariul bullish și cel bearish cu invalidările lor.';
+  const h={q:question,a:null};ansHist.push(h);renderAns();busy=true;
+  const msgs=[];ansHist.slice(-5,-1).forEach(x=>{if(x.a){msgs.push({role:'user',content:x.q});msgs.push({role:'assistant',content:x.a})}});
+  msgs.push({role:'user',content:c+'\n\nÎntrebare: '+question});
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.an,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:S.md||'claude-sonnet-5-5',max_tokens:1500,system:SYS,messages:msgs})});
+    const j=await r.json();
+    h.a=j.error?'Eroare: '+(j.error.message||r.status):(j.content||[]).map(b=>b.text||'').join('');
+  }catch(e){h.a='Eroare de conexiune: '+(e.message||e)}
+  busy=false;renderAns();
+}
+$('#bAsk').onclick=()=>{const q=$('#q').value.trim();if(!q)return;$('#q').value='';askClaude(q)};
+$('#bAuto').onclick=()=>askClaude('');
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('#bAsk').click()};
+
+/* ---------- unde tranzacționez ---------- */
+const V={
+ xtb:{n:'XTB',u:'https://www.xtb.com/ro',tax:'f'},
+ tv:{n:'Tradeville',u:'https://tradeville.ro',tax:'r'},
+ et:{n:'eToro',u:'https://www.etoro.com',tax:'f'},
+ rv:{n:'Revolut',u:'https://www.revolut.com/ro-RO/',tax:'f'},
+ ib:{n:'Interactive Brokers',u:'https://www.interactivebrokers.ie',tax:'f'},
+ t2:{n:'Trading 212',u:'https://www.trading212.com',tax:'f'},
+ rx:{n:'Revolut X',u:'https://www.revolut.com/ro-RO/',tax:'c'},
+ bv:{n:'Bitvavo',u:'https://bitvavo.com',tax:'c'},
+ kr:{n:'Kraken Pro',u:'https://www.kraken.com',tax:'c'}
+};
+const tvC=()=>+(S.tvc||.38);
+const COST={
+ ucits:[
+  {v:'xtb',cm:0,mn:0,note:'0% comision până la 100.000 €/lună, apoi 0,2% (min. 10 €). Conversie 0,5% dacă finanțezi în RON.'},
+  {v:'et',cm:0,mn:0,note:'0 comision la ETF-uri; fără conversie dacă cumperi din contul în EUR un ETF în EUR.'},
+  {v:'t2',cm:0,mn:0,note:'0 comision; 0,15% doar la conversie valutară.'},
+  {v:'ib',cm:.05,mn:1.25,note:'Tiered: 0,05%, min. 1,25 € + taxe de bursă. Cel mai bun pentru sume mari și burse multe.'},
+  {v:'rv',cm:.25,mn:1,note:'0,25% (min. ~5 lei) în afara ordinelor gratuite din plan.'},
+  {v:'tv',cm:'tv',mn:0,cust:.08,note:'0,27%–0,38% după categorie + 0,0067%/lună custodie internațională. Impozit 3%/6% reținut automat.'}],
+ bvb:[
+  {v:'tv',cm:'tv',mn:.3,note:'0,27%–0,38% + 0,3 €/ordin. Impozit 3%/6% reținut automat.'},
+  {v:'xtb',cm:0,mn:0,note:'XTB are acțiuni BVB cu 0% comision până la 100.000 €/lună; verifică în aplicație dacă listează acest instrument.'},
+  {v:'ib',cm:.05,mn:1.25,note:'IBKR a adăugat acțiunile românești în 2026; comision estimat, verifică grila pentru BVB.'}],
+ metal:[
+  {v:'xtb',cm:0,mn:0,note:'ETC-uri fizice pe aur (ex. Xetra-Gold 4GLD) cu 0% comision; pentru argint și platină caută ETC „Physical Silver/Platinum”.'},
+  {v:'ib',cm:.05,mn:1.25,note:'Aceleași ETC-uri pe Xetra/Londra, 0,05% min. 1,25 €.'},
+  {v:'tv',cm:'tv',mn:0,cust:.08,note:'ETC-uri pe Xetra; verifică dacă se aplică impozitul redus de 3%/6%.'}],
+ crypto:[
+  {v:'rx',cm:.09,mn:0,note:'Revolut X: 0% maker, 0,09% taker. Licență MiCA. Aplicația Revolut obișnuită e mult mai scumpă decât Revolut X.'},
+  {v:'bv',cm:.25,mn:0,note:'0,15%–0,25%. Licență MiCA.'},
+  {v:'kr',cm:.4,mn:0,note:'0,16%–0,40% pe Kraken Pro. Licență MiCA.'},
+  {v:'et',cm:1,mn:0,note:'1% la cumpărare și la vânzare.'}]
+};
+const isUSD=i=>/^(NASDAQ|NYSE|AMEX|BATS):/.test(i.tv)||!i.tv.includes(':');
+COST.stock=i=>{const u=isUSD(i);return[
+  {v:'xtb',cm:0,mn:0,fx:u?.5:0,note:'0% comision până la 100.000 €/lună, apoi 0,2% (min. 10 €).'+(u?' Conversie 0,5% EUR↔USD la cumpărare și la vânzare.':'')},
+  {v:'t2',cm:0,mn:0,fx:u?.15:0,note:'0 comision'+(u?'; 0,15% conversie valutară.':'.')},
+  {v:'ib',cm:u?.002:.05,mn:u?.33:1.25,fx:u?.002:0,fxmin:u?1.9:0,note:u?'0,0035 $/acțiune (min. 0,35 $); conversie ~0,002%, min. ~2 $ per schimb.':'0,05%, min. 1,25 € + taxe de bursă.'},
+  {v:'et',cm:0,mn:.95,fx:u?.75:0,note:'1 $ per tranzacție la acțiuni (2 $ pe unele burse din afara Europei)'+(u?'; 0,75% conversie din contul în EUR.':'.')},
+  {v:'rv',cm:.25,mn:1,fx:0,note:'0,25% (min. ~5 lei) peste ordinele gratuite din plan; schimbul valutar e gratuit în limita planului.'},
+  {v:'tv',cm:u?.01:'tv',mn:u?0:.3,cust:.08,fx:0,note:(u?'SUA: 0,009–0,022 €/acțiune (≈0,01% la o acțiune de 200 $), plafon 3%.':'UE: 0,27%–0,38% după categorie.')+' Impozit 3%/6% reținut automat. Presupune că depui direct valuta, schimbată ieftin.'}]};
+const TAXT={r:h=>h?.03:.06,f:()=>.16,c:()=>.16};
+const ROUTE={
+ us:i=>({fixed:1,best:`Nu poți cumpăra direct ${i.n}`,warn:'Regula europeană PRIIPs interzice brokerilor din UE să vândă ETF-uri domiciliate în SUA investitorilor de retail (lipsește documentul KID). Cumperi echivalentul UCITS listat în Europa.',
+   alt:i.x?`Echivalent UCITS: <b>${i.x}</b> pe Xetra (caută „${esc(i.u)} UCITS”).`:`Caută în aplicația brokerului „${esc(i.u)} UCITS”.`,cost:'ucits'}),
+ as:i=>({fixed:1,best:i.eod?'Acces dificil din România':`Nu poți cumpăra direct ${i.n}`,warn:i.eod?'ETF-urile listate în China continentală nu sunt disponibile la XTB, eToro, Revolut sau Tradeville. Interactive Brokers oferă acces la bursele asiatice.':'ETF-urile domiciliate în SUA sunt blocate pentru retail în UE (PRIIPs). Folosești echivalentul UCITS din Europa.',
+   alt:`Caută în aplicația brokerului „${esc(i.u)} UCITS”.`,cost:'ucits'}),
+ eu:i=>({best:'XTB sau eToro: 0 comision',alt:'Peste 100.000 €/lună rulaj, Interactive Brokers devine cel mai ieftin. Pe termen lung, ia în calcul impozitul: vezi calculatorul.',cost:'ucits'}),
+ bvb:i=>({best:'Tradeville sau XTB',alt:'Tradeville reține impozitul de 3%/6% automat; la XTB declari singur și plătești 16%.',cost:'bvb'}),
+ mt:i=>({best:'XTB, prin ETC fizic',warn:'Pentru tranzacționare pe termen scurt pe aur, argint sau platină, XTB oferă și CFD-uri (doar spread, plus dobândă overnight). CFD-urile sunt cu efect de levier și majoritatea conturilor de retail pierd bani. Revolut nu mai oferă metale clienților noi din România.',alt:'Cumperi un ETC acoperit fizic, listat pe bursă, cu 0% comision la XTB.',cost:'metal'}),
+ fx:i=>({best:'Schimb valutar: Revolut în zilele lucrătoare',fx:1,alt:'Planul Standard: fără comision până la 5.000 lei/lună, apoi 1%; în weekend +1% (0,5% la Plus). Pentru sume mari, Interactive Brokers convertește la ~0,002% (min. ~2 $).',warn:'Pentru speculație pe cursul valutar, XTB oferă CFD-uri pe valute (EUR/USD ~0,9 pipi spread). Risc ridicat, efect de levier.'}),
+ st:i=>({best:isUSD(i)?'Trading 212 sau XTB; Interactive Brokers la sume mari':'XTB sau Trading 212: 0 comision',alt:'Acțiunile individuale (spre deosebire de ETF-urile americane) se pot cumpăra direct din UE. La acțiunile în dolari, costul real e conversia valutară, nu comisionul: compară în calculator.',cost:'stock'}),
+ stx:i=>({best:'Practic doar prin Interactive Brokers',warn:`${esc(i.n)} se tranzacționează la bursa ${i.tv.startsWith('KRX')?'din Seul (Korea Exchange)':'din Tokyo'}. XTB, eToro, Revolut, Tradeville și Trading 212 nu oferă, în general, această bursă; verifică în aplicațiile tale. Interactive Brokers are acces direct${i.tv.startsWith('KRX:005930')?', inclusiv la certificatele Samsung (GDR) listate la Londra':''}.`,alt:'Alternativă fără bursa asiatică: un ETF UCITS pe semiconductori, care deține și această companie (caută „Semiconductor UCITS”).'}),
+ cr:i=>({best:'Revolut X: 0,09% taker, 0% maker',alt:'Bitvavo și Kraken sunt alternativele cu licență MiCA. Binance nu apare în lista exchange-urilor cu licență MiCA pentru România. Aplicația folosește doar prețurile publice Binance.',cost:'crypto'})
+};
+function renderTrade(){
+  const r=ROUTE[cur.kind](cur);
+  const am=+(S.am||5000),gn=+(S.gn??10),hl=S.hl!==false;
+  let calc='',best=r.best;
+  if(r.cost){
+    const list=typeof COST[r.cost]==='function'?COST[r.cost](cur):COST[r.cost];
+    const rows=list.map(o=>{const cm=o.cm==='tv'?tvC():o.cm;const fee=2*Math.max(am*cm/100,o.mn)+(o.fx?2*Math.max(am*o.fx/100,o.fxmin||0):0);const cust=am*(o.cust||0)/100*(hl?1:.5);const tx=TAXT[V[o.v].tax](hl)*Math.max(0,am*gn/100);return{...o,cmv:cm,fee,cust,tx,tot:fee+cust+tx}}).sort((a,b)=>a.tot-b.tot);
+    const mx=Math.max(...rows.map(x=>x.tot),1),byFee=[...rows].sort((a,b)=>(a.fee+a.cust)-(b.fee+b.cust))[0];
+    if(!r.fixed)best=`${V[rows[0].v].n}${byFee.v!==rows[0].v?` <span class="m" style="font-size:17px;font-weight:400">(cu impozit, la ${eur(am)} și +${gn}%) · doar comisioane: ${V[byFee.v].n}</span>`:''}`;
+    calc=`<div class="card"><h3>Calculator cost total: cumpărare + vânzare + impozit</h3>
+      <div class="calc"><label>Sumă investită (€)<input id="cAm" type="number" min="0" step="100" value="${am}"></label>
+      <label>Câștig estimat (%)<input id="cGn" type="number" step="1" value="${gn}"></label>
+      <label style="display:flex;align-items:center;gap:8px;min-height:40px;color:var(--ink)"><input id="cHl" type="checkbox" ${hl?'checked':''}> Dețin peste 1 an</label></div>
+      ${rows.map((x,k)=>`<div class="cr ${k?'':'first'}"><div><b>${V[x.v].n}</b><small>${x.cmv}% comision${x.fx?' + '+x.fx+'% conversie':''}</small></div><div><div class="b" style="width:${x.tot/mx*100}%"></div><small>${x.note}</small></div><div class="v">${x.tot.toFixed(2)} €<small>comis. ${x.fee.toFixed(2)}${x.cust?' · cust. '+x.cust.toFixed(2):''} · impozit ${x.tx.toFixed(2)}</small></div></div>`).join('')}
+      <p class="small">Impozit 2026: 3% (peste 1 an) sau 6% (sub 1 an) reținut automat de un broker român (Tradeville); 16% declarat singur prin Declarația unică la brokerii străini (XTB, eToro, Revolut, IBKR, Trading 212) și la crypto, plus CASS dacă depășești pragurile. Presupune că depui direct EUR. Comisioane verificate în decembrie 2026; verifică grila brokerului înainte de tranzacție.</p></div>`;
+  }
+  const venues=r.cost?[...new Set((typeof COST[r.cost]==='function'?COST[r.cost](cur):COST[r.cost]).map(o=>o.v))]:cur.kind==='stx'?['ib']:['rv','ib','xtb'];
+  $('#trBox').innerHTML=`<div class="route"><div class="card"><h3>Cea mai ieftină cale pentru ${esc(cur.n)}</h3><div class="best">${best}</div>
+    ${r.warn?`<div class="warn">${r.warn}</div>`:''}<p>${r.alt}</p>
+    <div class="links">${venues.map(v=>`<a href="${V[v].u}" target="_blank" rel="noopener">Deschide ${V[v].n}</a>`).join('')}</div></div>
+    <div class="card"><h3>Platformele tale</h3><ul style="margin:0;padding-left:18px">
+      <li><b>XTB</b>: cel mai ieftin pentru ETF-uri europene și ETC-uri pe aur, până la 100.000 €/lună.</li>
+      <li><b>Tradeville</b>: comision mai mare, dar impozit 3%/6% fără declarație. Pe câștiguri mari ținute peste un an poate ieși cel mai ieftin.</li>
+      <li><b>eToro</b>: 0 comision la ETF-uri din contul în EUR; scump la crypto (1%).</li>
+      <li><b>Revolut</b>: cel mai ieftin la schimb valutar și, prin Revolut X, la crypto.</li></ul>
+      <p class="small" style="margin-top:10px">Merită adăugat: Interactive Brokers (sume mari, toate bursele lumii), Trading 212 (0 comision, conversie 0,15%), Bitvavo sau Kraken (crypto cu licență MiCA).</p></div></div>${calc}`;
+  const upd=()=>{S.am=+$('#cAm').value||0;S.gn=+$('#cGn').value||0;S.hl=$('#cHl').checked;save();renderTrade();const el=$('#cAm');};
+  if(r.cost){$('#cAm').onchange=upd;$('#cGn').onchange=upd;$('#cHl').onchange=upd}
+}
+
+/* ---------- simulator 24h ---------- */
+let sim=null,simTok=0,simPoll=null,SP=[];
+try{SP=JSON.parse(localStorage.getItem('terminal_sim')||'[]')}catch(e){}
+const saveSP=()=>{try{localStorage.setItem('terminal_sim',JSON.stringify(SP))}catch(e){}};
+const LP={};
+const eur=v=>v.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const pp=v=>(v>=0?'+':'')+(v*100).toFixed(2).replace('.',',')+'%';
+function levCap(i){if(i.kind==='mt')return i.tv.includes('XAU')?20:10;if(i.kind==='fx')return /EURUSD|GBPUSD|USDCHF|EURCHF|EURGBP/.test(i.tv)?30:20;if(i.kind==='cr')return 2;return 5}
+const COSTP={cr:.0018};
+function priceOf(p){return p.bn&&P[p.bn]?P[p.bn].c:LP[p.tv]}
+function simControls(){
+  const cap=levCap(cur),lv=[1,2,5,10,20,30].filter(x=>x<=cap);
+  const sel=Math.min(+(S.sLev||1),cap);
+  $('#sLev').innerHTML=lv.map(x=>`<option value="${x}" ${x===sel?'selected':''}>${x===1?'1× (cumpărare normală)':x+'× (CFD)'}</option>`).join('');
+  const th=S.sTh||[10,20,30];
+  $('#sTh').innerHTML=[10,20,30,40,50,60,70,80,90,100].map(t=>`<label><input type="checkbox" value="${t}" ${th.includes(t)?'checked':''}>${t}%</label>`).join('');
+  $('#sAm').value=S.sAm||100;
+}
+async function loadSim(){
+  clearInterval(simPoll);simPoll=null;const my=++simTok;simControls();sim=null;
+  const src=srcOf(cur);
+  if(!src){$('#sOut').innerHTML=`<p>${cur.td?`Pentru ${esc(cur.n)} am nevoie de istoricul orar, de la Twelve Data (cheie gratuită). <button class="btn pri" onclick="document.querySelector('#bset').click()">Adaugă cheia</button>`:`Pentru ${esc(cur.n)} nu am o sursă de date gratuită cu istoric orar.`}</p>`;renderPos();return}
+  $('#sOut').innerHTML='<p class="m">Se încarcă istoricul orar…</p>';
+  let c;try{c=src==='bn'?await bnHourly(cur.bn):await tdSeries(cur,'1h',5000)}
+  catch(e){if(my===simTok)$('#sOut').innerHTML=`<p>Nu am putut încărca istoricul: ${esc(e.message||e)}</p>`;return}
+  if(my!==simTok)return;
+  const W=windows(c);
+  if(W.length<100){$('#sOut').innerHTML='<p>Prea puțin istoric pentru o estimare.</p>';return}
+  sim={c,W,k:volK(c),days:Math.round((c.at(-1).t-c[0].t)/86400),tv:cur.tv};
+  LP[cur.tv]=c.at(-1).c;
+  renderSim();renderPos();
+  if(src==='td')simPoll=setInterval(async()=>{try{const j=await (await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(cur.td)}${cur.tdx?'&exchange='+cur.tdx:''}&apikey=${encodeURIComponent(S.td)}`)).json();if(j.price&&my===simTok){LP[cur.tv]=+j.price;renderPos()}}catch(e){}},60000);
+}
+function simParams(){
+  const am=Math.max(1,+$('#sAm').value||100),L=+$('#sLev').value||1;
+  const th=[...document.querySelectorAll('#sTh input:checked')].map(x=>+x.value);
+  S.sAm=am;S.sLev=L;S.sTh=th;save();return{am,L,th};
+}
+function renderSim(){
+  if(!sim||sim.tv!==cur.tv)return;
+  const {am,L,th}=simParams(),cost=COSTP[cur.kind]||0;
+  const {R,UP,DN}=simulate(sim.W,sim.k,L,cost),N=R.length;
+  const q=x=>am*(1+quant(R,x));
+  const lo=quant(R,.01),hi=quant(R,.99),nb=28,bins=new Array(nb).fill(0);
+  R.forEach(r=>{const b=Math.floor((Math.min(hi,Math.max(lo,r))-lo)/((hi-lo)||1)*nb);bins[Math.min(nb-1,Math.max(0,b))]++});
+  const mx=Math.max(...bins,1);
+  const pr=a=>{const n=a;return n===0?`<span class="m">sub ${(100/N).toFixed(2).replace('.',',')}%</span><small>0 din ${N}</small>`:`<b>${(n/N*100).toFixed(1).replace('.',',')}%</b><small>${n} din ${N}</small>`};
+  const vk=sim.k>1.15?`peste media perioadei (×${sim.k.toFixed(2)})`:sim.k<.87?`sub media perioadei (×${sim.k.toFixed(2)})`:'apropiată de medie';
+  $('#sOut').innerHTML=`
+   <div class="big">${eur(am)} ar putea deveni între ${eur(q(.05))} și ${eur(q(.95))}</div>
+   <p style="margin:0">în 9 din 10 cazuri istorice similare, după 24 de ore${L>1?`, cu levier ${L}×`:''}. Rezultatul median: <b>${eur(q(.5))}</b>. Jumătate din cazuri au ieșit între ${eur(q(.25))} și ${eur(q(.75))}.</p>
+   <div class="hist" aria-label="Distribuția valorii după 24 de ore">${bins.map((b,k)=>`<i class="${lo+(k+.5)*(hi-lo)/nb>=0?'p':''}" style="height:${b/mx*100}%"></i>`).join('')}</div>
+   <div class="hx"><span>${eur(am*(1+lo))}</span><span>${eur(am)}</span><span>${eur(am*(1+hi))}</span></div>
+   ${th.length?`<div style="overflow-x:auto;margin-top:14px"><table class="stack"><thead><tr><th>Prag</th><th class="n">Șansa să câștigi cel puțin atât</th><th class="n">Ai avea</th><th class="n">Șansa să pierzi cel puțin atât</th><th class="n">Ai avea</th></tr></thead><tbody>
+    ${th.map(t=>{const T=t/100;return `<tr><td>${t}%</td><td class="n u">${pr(UP.filter(x=>x>=T).length)}</td><td class="n">${eur(am*(1+T))}</td><td class="n d">${pr(DN.filter(x=>x>=T).length)}</td><td class="n">${eur(am*(1-T))}</td></tr>`}).join('')}
+   </tbody></table></div>`:''}
+   <p class="small">Cum se calculează: ${N} ferestre de 24 de ore din ultimele ${sim.days} de zile de istoric orar al acestui instrument, ajustate la volatilitatea din ultima perioadă (${vk}). Șansele din tabel sunt pentru atingerea pragului <b>oricând</b> în cele 24 de ore. Ferestrele se suprapun, deci istoricul conține mai puține episoade independente decât pare; scenariile extreme sunt mai probabile decât arată un istoric scurt. ${cost?'Include comisionul dus-întors al celei mai ieftine platforme (~0,18%). ':''}${L>1?'<b>Cu levier, pierderea se amplifică în aceeași măsură ca și câștigul.</b> Poziția CFD se închide automat când marja scade la 50%, deci poți ieși cu pierdere înainte de a se termina cele 24 de ore. Regulile UE plafonează levierul pentru retail și nu te lasă să pierzi mai mult decât ai depus. ':''}Direcția pe 24 de ore e aproape imprevizibilă; amplitudinea mișcării (volatilitatea) se estimează mult mai bine (Engle, 1982). Nu este o recomandare de investiții.</p>`;
+}
+function renderPos(){
+  const el=$('#sPos');if(!el)return;
+  if(!SP.length){el.innerHTML='<p class="small">Nicio poziție. Alege un instrument și apasă „Simulează cumpărarea acum”: vei vedea live cât ar valora, comparat cu intervalul estimat.</p>';return}
+  const now=Date.now()/1000;
+  el.innerHTML=SP.map((p,k)=>{const c=priceOf(p);const v=c?Math.max(0,p.am*(1+p.L*(c/p.px-1))):null;const left=p.t+86400-now;
+    const inR=v==null?'':v>=p.lo&&v<=p.hi?'<span class="u">în intervalul estimat</span>':'<span class="d">în afara intervalului estimat</span>';
+    return `<div class="pos"><div><b>${esc(p.n)}</b><small>${p.L>1?p.L+'× · ':''}cumpărat la ${fmt(p.px)}, ${new Date(p.t*1000).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div>
+     <div>${eur(p.am)}<small>investit</small></div>
+     <div class="${v==null?'':v>=p.am?'u':'d'}">${v==null?'—':eur(v)}<small>${v==null?'deschide instrumentul pentru preț':pp(v/p.am-1)+' · '+inR}</small></div>
+     <div>${left>0?Math.floor(left/3600)+'h '+Math.floor(left%3600/60)+'m':'24h încheiate'}<small>estimat: ${eur(p.lo)} – ${eur(p.hi)}</small></div>
+     <button data-del="${k}" aria-label="Șterge poziția">Șterge</button></div>`}).join('');
+}
+$('#sPos').onclick=e=>{const b=e.target.closest('[data-del]');if(b){SP.splice(+b.dataset.del,1);saveSP();renderPos()}};
+['#sAm','#sLev'].forEach(s=>$(s).onchange=renderSim);
+$('#sTh').onchange=renderSim;
+$('#sBuy').onclick=()=>{
+  const c=cur.bn&&P[cur.bn]?P[cur.bn].c:LP[cur.tv];
+  if(!c||!sim||sim.tv!==cur.tv){$('#sOut').insertAdjacentHTML('afterbegin','<p class="d">Aștept prețul curent și istoricul; încearcă din nou în câteva secunde.</p>');return}
+  const {am,L}=simParams(),{R}=simulate(sim.W,sim.k,L,COSTP[cur.kind]||0);
+  SP.unshift({tv:cur.tv,n:cur.n,bn:cur.bn||null,px:c,t:Date.now()/1000,am,L,lo:am*(1+quant(R,.05)),hi:am*(1+quant(R,.95))});
+  SP=SP.slice(0,20);saveSP();renderPos();
+};
+setInterval(()=>{if(view==='sim')renderPos()},2000);
+
+/* ---------- scaner și alerte ---------- */
+const ALL=G.flatMap(g=>g.items),byTv=tv=>ALL.find(i=>i.tv===tv);
+const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let WL=ld('terminal_wl',null);
+if(!Array.isArray(WL))WL=[...G.find(g=>g.id==='cr').items.map(i=>i.tv),'OANDA:XAUUSD','FX:EURUSD'];
+let RU=Object.assign({on:true,ev:5,mv:true,mvV:5,rsi:true,pat:true,x:true},ld('terminal_rules',{}));
+let PRL=ld('terminal_pr',[]),FEED=ld('terminal_feed',[]),SEEN=new Set(ld('terminal_seen',[])),SC={},scanT=null,scanning=false,unread=0;
+const saveAl=()=>{sv('terminal_wl',WL);sv('terminal_rules',RU);sv('terminal_pr',PRL);sv('terminal_feed',FEED.slice(0,200));sv('terminal_seen',[...SEEN].slice(-800))};
+function watchBtn(){const on=WL.includes(cur.tv);$('#bWatch').textContent=on?'★ Urmărit de scaner':'☆ Urmărește';$('#bWatch').style.borderColor=on?'var(--acc)':''}
+$('#bWatch').onclick=()=>{const k=WL.indexOf(cur.tv);if(k>=0)WL.splice(k,1);else WL.push(cur.tv);saveAl();watchBtn();renderScan();fillPTv()};
+let actx;
+function beep(){try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.06;o.connect(g).connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.35);o.stop(actx.currentTime+.4)}catch(e){}}
+function alertEv(tv,key,text){
+  if(SEEN.has(key))return;SEEN.add(key);
+  const i=byTv(tv),a={t:Date.now(),tv,n:i?i.n:tv,x:text};FEED.unshift(a);FEED=FEED.slice(0,200);saveAl();
+  if(view!=='al'){unread++;$('#alN').textContent=unread;$('#alN').style.display=''}
+  const d=document.createElement('div');d.innerHTML=`<b>${esc(a.n)}</b><br>${esc(text)}`;$('#toast').prepend(d);setTimeout(()=>d.remove(),9000);[...$('#toast').children].slice(3).forEach(x=>x.remove());
+  beep();
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('Terminal piețe: '+a.n,{body:text})}catch(e){}
+  renderFeed();
+}
+function checkPrice(tv,px){
+  PRL.forEach(r=>{if(r.tv!==tv||r.done)return;if(r.op==='>'?px>r.v:px<r.v){r.done=true;alertEv(tv,'pr-'+r.id,`Prețul ${r.op==='>'?'a urcat peste':'a coborât sub'} ${fmt(r.v)}: acum ${fmt(px)}.`);renderPR()}});
+}
+async function scanOne(i){
+  const c=i.bn?await bnGet(`/api/v3/klines?symbol=${i.bn}&interval=1h&limit=500`):await tdSeries(i,'1h',500);
+  if(c.length<80)throw new Error('istoric scurt');
+  const Pp=prep(c),L=c.length-2,last=c.at(-1).c,ref=c.find(b=>b.t>=c.at(-1).t-86400)||c[0],ch=last/ref.o-1;
+  const bt=backtest(c,Pp,5),pats=[];
+  for(const k of detect(c,Pp,L)){const d=PAT[k][1],s=bt.m[k];if(!d||!s||s.n<20)continue;const b=d>0?bt.base:1-bt.base,wr=s.w/s.n,z=(wr-b)/Math.sqrt(Math.max(b*(1-b),.01)/s.n);if(Math.abs(z)>=1.65)pats.push({k,d,wr,n:s.n,edge:wr-b})}
+  const sg=j=>Pp.s20[j]!=null&&Pp.s50[j]!=null?Math.sign(Pp.s20[j]-Pp.s50[j]):0;
+  return{last,ch,rsi:Pp.r[L],tr:sg(L),cross:sg(L)!==sg(L-1)&&sg(L-1)!==0?sg(L):0,pats,tL:c[L].t,at:Date.now()};
+}
+async function scanAll(){
+  if(scanning)return;scanning=true;
+  const list=WL.map(byTv).filter(Boolean);let ok=0,skip=0;
+  for(const i of list){
+    if(!i.bn&&!(i.td&&S.td)){SC[i.tv]={err:'fără sursă de date (cheie Twelve Data)'};skip++;continue}
+    $('#rSt').textContent=`Scanez ${i.n}…`;
+    try{const r=SC[i.tv]=await scanOne(i);ok++;
+      checkPrice(i.tv,r.last);
+      if(RU.mv&&Math.abs(r.ch)*100>=RU.mvV)alertEv(i.tv,`mv-${i.tv}-${Math.floor(r.tL/21600)}`,`Mișcare de ${pp(r.ch)} în ultimele 24 de ore (prag ${RU.mvV}%).`);
+      if(RU.rsi&&r.rsi!=null&&(r.rsi>70||r.rsi<30))alertEv(i.tv,`rsi-${i.tv}-${r.rsi>70?'h':'l'}-${Math.floor(r.tL/86400)}`,`RSI(14, 1h) = ${r.rsi.toFixed(0)}: ${r.rsi>70?'zonă de supracumpărare':'zonă de supravânzare'}.`);
+      if(RU.pat)r.pats.forEach(p=>alertEv(i.tv,`pat-${i.tv}-${p.k}-${r.tL}`,`${PAT[p.k][0]} pe ultima lumânare de 1h. Istoric pe acest instrument: ${pct(p.wr)} reușită în ${p.n} cazuri (${p.edge>=0?'+':''}${(p.edge*100).toFixed(1)} pp față de bază).`));
+      if(RU.x&&r.cross)alertEv(i.tv,`x-${i.tv}-${r.tL}`,`Media de 20 de ore a trecut ${r.cross>0?'peste':'sub'} media de 50 de ore.`);
+      agOnScan(i,r);
+    }catch(e){SC[i.tv]={err:e.message||'eroare'}}
+    await new Promise(r=>setTimeout(r,i.bn?150:8000));
+  }
+  scanning=false;
+  $('#rSt').textContent=`Ultima scanare: ${new Date().toLocaleTimeString('ro-RO')} · ${ok} instrumente${skip?`, ${skip} fără sursă`:''}.`;
+  renderScan();
+}
+function schedule(){clearInterval(scanT);scanT=null;if(RU.on){scanT=setInterval(scanAll,RU.ev*60000);scanAll()}}
+function renderScan(){
+  const rows=WL.map(byTv).filter(Boolean);
+  $('#scT').innerHTML='<thead><tr><th>Instrument</th><th class="n">Preț</th><th class="n">24h</th><th class="n">RSI 1h</th><th>Trend</th><th>Semnale</th></tr></thead><tbody>'+
+   (rows.length?rows.map(i=>{const r=SC[i.tv]||{};return `<tr data-tv="${esc(i.tv)}"><td>${esc(i.n)}</td>${r.err?`<td colspan="5" class="m">${esc(r.err)}</td>`:r.last==null?'<td colspan="5" class="m">în așteptare</td>':`<td class="n">${fmt(r.last)}</td><td class="n ${r.ch>=0?'u':'d'}">${pp(r.ch)}</td><td class="n">${r.rsi?.toFixed(0)??'—'}</td><td>${r.tr>0?'<span class="u">ascendent</span>':r.tr<0?'<span class="d">descendent</span>':'—'}</td><td>${r.pats.map(p=>PAT[p.k][2]).concat(r.cross?['Încrucișare']:[]).join(', ')||'—'}</td>`}</tr>`}).join('')
+    :'<tr><td colspan="6">Nu urmărești niciun instrument. Deschide unul și apasă „Urmărește”.</td></tr>')+'</tbody>';
+}
+$('#scT').onclick=e=>{const tr=e.target.closest('tr[data-tv]');if(!tr)return;const i=byTv(tr.dataset.tv);grp=G.find(g=>g.items.includes(i));renderGroups();show('an');pick(i)};
+function renderFeed(){
+  $('#feed').innerHTML=FEED.length?FEED.map((a,k)=>`<div class="ev ${k<unread?'new':''}"><time>${new Date(a.t).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})}<br>${new Date(a.t).toLocaleDateString('ro-RO',{day:'2-digit',month:'2-digit'})}</time><div><b data-tv="${esc(a.tv)}">${esc(a.n)}</b><br>${esc(a.x)}</div></div>`).join(''):'<p class="small">Nicio alertă încă.</p>';
+}
+$('#feed').onclick=e=>{const b=e.target.closest('b[data-tv]');if(!b)return;const i=byTv(b.dataset.tv);if(!i)return;grp=G.find(g=>g.items.includes(i));renderGroups();show('an');pick(i)};
+function fillPTv(){const opts=(WL.length?WL:ALL.map(i=>i.tv)).map(byTv).filter(Boolean);$('#pTv').innerHTML=opts.map(i=>`<option value="${esc(i.tv)}">${esc(i.n)}</option>`).join('')}
+function renderPR(){$('#pList').innerHTML=PRL.length?PRL.map((r,k)=>`<div class="prl"><span>${esc(byTv(r.tv)?.n||r.tv)} ${r.op==='>'?'peste':'sub'} <b>${fmt(r.v)}</b> ${r.done?'<span class="u">· declanșată</span>':''}</span><button data-k="${k}">Șterge</button></div>`).join(''):'<p class="small">Nicio alertă de preț.</p>'}
+$('#pList').onclick=e=>{const b=e.target.closest('button[data-k]');if(b){PRL.splice(+b.dataset.k,1);saveAl();renderPR()}};
+$('#pAdd').onclick=()=>{const v=parseFloat($('#pV').value);if(!isFinite(v))return;PRL.push({id:Date.now(),tv:$('#pTv').value,op:$('#pOp').value,v,done:false});$('#pV').value='';saveAl();renderPR()};
+function initAl(){
+  $('#rOn').checked=RU.on;$('#rEv').value=String(RU.ev);$('#rMv').checked=RU.mv;$('#rMvV').value=RU.mvV;$('#rRsi').checked=RU.rsi;$('#rPat').checked=RU.pat;$('#rX').checked=RU.x;
+  const upd=()=>{RU={on:$('#rOn').checked,ev:+$('#rEv').value,mv:$('#rMv').checked,mvV:+$('#rMvV').value||5,rsi:$('#rRsi').checked,pat:$('#rPat').checked,x:$('#rX').checked};saveAl();schedule()};
+  ['#rOn','#rEv','#rMv','#rMvV','#rRsi','#rPat','#rX'].forEach(s=>$(s).onchange=upd);
+  $('#rScan').onclick=scanAll;
+  $('#rNot').onclick=async()=>{try{const p=await Notification.requestPermission();$('#rNot').textContent=p==='granted'?'Notificări active':'Browserul a refuzat notificările'}catch(e){$('#rNot').textContent='Notificările nu sunt disponibile aici'}};
+  $('#aClr').onclick=()=>{FEED=[];saveAl();renderFeed()};
+  $('#aClaude').onclick=explainAlerts;
+  fillPTv();renderPR();renderFeed();renderScan();
+}
+async function explainAlerts(){
+  if(!S.an){$('#bset').click();return}
+  const recent=FEED.slice(0,25);if(!recent.length){$('#aSum').innerHTML='<p class="small">Nu există alerte de explicat.</p>';return}
+  $('#aSum').innerHTML='<p class="m">Claude citește alertele…</p>';
+  const scan=WL.map(byTv).filter(Boolean).map(i=>{const r=SC[i.tv];return r&&r.last!=null?`${i.n}: preț ${r.last}, 24h ${pp(r.ch)}, RSI ${r.rsi?.toFixed(0)}, trend ${r.tr>0?'ascendent':r.tr<0?'descendent':'nedefinit'}`:null}).filter(Boolean).join('\n');
+  const q=`Alerte recente:\n${recent.map(a=>new Date(a.t).toLocaleString('ro-RO')+' — '+a.n+': '+a.x).join('\n')}\n\nSituația instrumentelor urmărite:\n${scan}\n\nExplică pe scurt ce înseamnă aceste semnale, care par mai solide statistic și care sunt probabil zgomot, și ce ar fi de urmărit în continuare. Nu spune ce să cumpăr sau să vând.`;
+  try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.an,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.md||'claude-sonnet-5-5',max_tokens:1200,system:SYS,messages:[{role:'user',content:q}]})});
+    const j=await r.json();$('#aSum').innerHTML=`<div class="card" style="margin-bottom:10px">${j.error?'Eroare: '+esc(j.error.message||r.status):md((j.content||[]).map(b=>b.text||'').join(''))}</div>`}
+  catch(e){$('#aSum').innerHTML='<p class="d">Eroare de conexiune.</p>'}
+}
+
+/* ---------- agent demo (bani virtuali, reguli ale utilizatorului) ---------- */
+const AGENT_ON=false; // agentul demo e pus deoparte; true îl reactivează
+const RN={pat:'Tipar bullish semnificativ',x:'Încrucișare medii în sus',rsi:'RSI sub 30'};
+const AGD=()=>({cfg:{cap:10000,per:5,sl:3,tp:6,mh:48,dl:5,mp:5,r:{pat:true,x:true,rsi:false},ex:true,le:true,au:false},cash:10000,pos:[],closed:[],props:[],paused:{}});
+let AG=Object.assign(AGD(),ld('terminal_agent',{}));
+const saveAG=()=>sv('terminal_agent',AG);
+const costRT=i=>i.kind==='cr'?.0018:(i.kind==='st'&&isUSD(i)?.003:0);
+const pxNow=tv=>{const i=byTv(tv);return i&&i.bn&&P[i.bn]?P[i.bn].c:SC[tv]?.last};
+function dayLossHit(){const d0=new Date();d0.setHours(0,0,0,0);const l=AG.closed.filter(c=>c.tc>=d0.getTime()).reduce((s,c)=>s+c.pnl,0);return l<=-AG.cfg.cap*AG.cfg.dl/100}
+function propose(p){
+  if(AG.props.some(x=>x.tv===p.tv&&x.side===p.side)||(p.side==='buy'&&AG.pos.some(x=>x.tv===p.tv)))return;
+  p.id=Date.now()+Math.random();p.t=Date.now();
+  if(AG.cfg.au){execute(p);return}
+  AG.props.push(p);saveAG();
+  alertEv(p.tv,'prop-'+p.id,`Agentul propune ${p.side==='buy'?'o cumpărare virtuală de '+eur(p.eur):'închiderea poziției virtuale'}: ${p.why}. Așteaptă acceptul tău în tabul Agent demo.`);
+  agBadge();renderAG();
+}
+function execute(p){
+  const px=pxNow(p.tv);
+  if(!px){const d=document.createElement('div');d.textContent='Nu am prețul curent pentru '+p.n+'. Propunerea rămâne în așteptare; încearcă din nou după următoarea scanare.';$('#toast').prepend(d);setTimeout(()=>d.remove(),6000);if(!AG.props.includes(p))AG.props.push(p);return false}
+  const i=byTv(p.tv);
+  if(p.side==='buy'){
+    const e=Math.min(p.eur,AG.cash);if(e<1)return;
+    AG.cash-=e;AG.pos.push({id:p.id,tv:p.tv,n:p.n,rule:p.rule,px,eur:e,t:Date.now(),sl:px*(1-AG.cfg.sl/100),tp:px*(1+AG.cfg.tp/100),cost:costRT(i)});
+  }else closePos(AG.pos.find(x=>x.tv===p.tv),px,p.why);
+  saveAG();renderAG();
+}
+function closePos(ps,px,why){
+  if(!ps)return;
+  const val=ps.eur*(px/ps.px)*(1-ps.cost),pnl=val-ps.eur;
+  AG.cash+=val;AG.pos=AG.pos.filter(x=>x!==ps);
+  AG.closed.unshift({...ps,out:px,tc:Date.now(),pnl,why});AG.closed=AG.closed.slice(0,500);
+  if(AG.cfg.le){const cs=AG.closed.filter(c=>c.rule===ps.rule);if(cs.length>=20&&cs.reduce((s,c)=>s+c.pnl,0)<0&&!AG.paused[ps.rule]){AG.paused[ps.rule]=true;alertEv(ps.tv,'pause-'+ps.rule+'-'+cs.length,`Agentul a suspendat regula „${RN[ps.rule]}”: după ${cs.length} tranzacții virtuale are rezultat total negativ.`)}}
+  alertEv(ps.tv,'close-'+ps.id,`Poziție virtuală închisă (${why}): ${pnl>=0?'+':''}${eur(pnl)}.`);
+  saveAG();
+}
+function agCheck(tv,px){
+  if(!AGENT_ON)return;
+  AG.pos.filter(x=>x.tv===tv).forEach(ps=>{
+    if(px<=ps.sl)closePos(ps,px,'stop-loss');
+    else if(px>=ps.tp)closePos(ps,px,'take-profit');
+    else if(Date.now()-Math.max(ps.t,ps.hold||0)>AG.cfg.mh*3600000)propose({side:'sell',tv,n:ps.n,rule:ps.rule,why:`a trecut durata maximă de ${AG.cfg.mh} ore`});
+  });
+}
+function agOnScan(i,r){
+  if(!AGENT_ON)return;
+  agCheck(i.tv,r.last);
+  if(AG.cfg.ex&&AG.pos.some(x=>x.tv===i.tv&&Date.now()-(x.hold||0)>6*3600000)&&(r.pats.some(p=>p.d<0)||r.cross<0))propose({side:'sell',tv:i.tv,n:i.n,why:'a apărut un semnal opus'});
+  if(dayLossHit()||AG.pos.length+AG.props.filter(p=>p.side==='buy').length>=AG.cfg.mp)return;
+  const eurAmt=AG.cfg.cap*AG.cfg.per/100,R=AG.cfg.r,on=k=>R[k]&&!AG.paused[k];
+  let rule=null,why='';
+  const bp=r.pats.find(p=>p.d>0);
+  if(on('pat')&&bp&&r.tr>0){rule='pat';why=`${PAT[bp.k][0]} (${pct(bp.wr)} reușită în ${bp.n} cazuri) în trend ascendent`}
+  else if(on('x')&&r.cross>0){rule='x';why='media de 20 de ore a trecut peste media de 50'}
+  else if(on('rsi')&&r.rsi!=null&&r.rsi<30){rule='rsi';why=`RSI ${r.rsi.toFixed(0)}, zonă de supravânzare`}
+  if(rule)propose({side:'buy',tv:i.tv,n:i.n,rule,eur:eurAmt,why:`regula „${RN[rule]}”: ${why}`});
+}
+function agBadge(){const n=AG.props.length;$('#agN').textContent=n;$('#agN').style.display=n?'':'none'}
+function renderAG(){
+  if(view!=='ag')return;
+  const posVal=AG.pos.reduce((s,ps)=>{const px=pxNow(ps.tv)||ps.px;return s+ps.eur*px/ps.px},0),eq=AG.cash+posVal,real=AG.closed.reduce((s,c)=>s+c.pnl,0);
+  $('#gEq').innerHTML=`<div>Valoare totală<b class="${eq>=AG.cfg.cap?'u':'d'}">${eur(eq)}</b></div><div>Numerar<b>${eur(AG.cash)}</b></div><div>Profit realizat<b class="${real>=0?'u':'d'}">${eur(real)}</b></div><div>Tranzacții închise<b>${AG.closed.length}</b></div>${dayLossHit()?'<div class="d">Limita de pierdere pe zi a fost atinsă</div>':''}`;
+  $('#gProps').innerHTML=AG.props.length?AG.props.map((p,k)=>`<div class="prop"><b>${p.side==='buy'?'Cumpără virtual':'Închide poziția virtuală'}: ${esc(p.n)}</b>${p.side==='buy'?` · ${eur(p.eur)} · stop-loss −${AG.cfg.sl}%, take-profit +${AG.cfg.tp}%`:''}<br><span class="small">${esc(p.why)} · preț acum ${fmt(pxNow(p.tv))} · propus la ${new Date(p.t).toLocaleTimeString('ro-RO')}</span>
+    <div class="row"><button class="btn pri" data-acc="${k}">Accept</button><button class="btn" data-rej="${k}">Respinge</button></div></div>`).join(''):'<p class="small">Nicio propunere. Agentul propune când una dintre regulile tale se declanșează la o scanare.</p>';
+  $('#gPos').innerHTML=AG.pos.length?AG.pos.map(ps=>{const px=pxNow(ps.tv)||ps.px,v=ps.eur*px/ps.px,g=v/ps.eur-1;return `<div class="pos"><div><b>${esc(ps.n)}</b><small>${esc(RN[ps.rule]||'')} · intrare ${fmt(ps.px)}</small></div><div>${eur(ps.eur)}<small>investit</small></div><div class="${g>=0?'u':'d'}">${eur(v)}<small>${pp(g)}</small></div><div>${fmt(ps.sl)} / ${fmt(ps.tp)}<small>stop / țintă</small></div><button data-cl="${ps.id}">Închide</button></div>`}).join(''):'<p class="small">Nicio poziție deschisă.</p>';
+  const rs=Object.keys(RN).map(k=>{const cs=AG.closed.filter(c=>c.rule===k),w=cs.filter(c=>c.pnl>0).length,s=cs.reduce((a,c)=>a+c.pnl,0);return `<tr><td>${RN[k]}</td><td>${AG.paused[k]?'<span class="d">suspendată</span>':AG.cfg.r[k]?'activă':'oprită'}</td><td class="n">${cs.length}</td><td class="n">${cs.length?pct(w/cs.length):'—'}</td><td class="n ${s>=0?'u':'d'}">${eur(s)}</td><td>${AG.paused[k]?`<button class="btn" data-unp="${k}">Reactivează</button>`:''}</td></tr>`}).join('');
+  $('#gRules').innerHTML='<thead><tr><th>Regulă</th><th>Stare</th><th class="n">Tranzacții</th><th class="n">Câștigătoare</th><th class="n">Rezultat</th><th></th></tr></thead><tbody>'+rs+'</tbody>';
+  $('#gHist').innerHTML='<thead><tr><th>Închis</th><th>Instrument</th><th>Regulă</th><th class="n">Intrare</th><th class="n">Ieșire</th><th class="n">Rezultat</th><th>Motiv</th></tr></thead><tbody>'+(AG.closed.length?AG.closed.slice(0,100).map(c=>`<tr><td>${new Date(c.tc).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(c.n)}</td><td>${esc(RN[c.rule]||'')}</td><td class="n">${fmt(c.px)}</td><td class="n">${fmt(c.out)}</td><td class="n ${c.pnl>=0?'u':'d'}">${eur(c.pnl)}</td><td>${esc(c.why)}</td></tr>`).join(''):'<tr><td colspan="7">Încă nicio tranzacție închisă.</td></tr>')+'</tbody>';
+}
+function initAG(){
+  const c=AG.cfg,m={gCap:'cap',gPer:'per',gSl:'sl',gTp:'tp',gMh:'mh',gDl:'dl',gMp:'mp'};
+  Object.entries(m).forEach(([id,k])=>{const el=$('#'+id);el.value=c[k];el.onchange=()=>{const v=+el.value;if(v>0){c[k]=v;if(k==='cap'&&!AG.pos.length&&!AG.closed.length)AG.cash=v;saveAG();renderAG()}}});
+  [['gRp','pat'],['gRx','x'],['gRr','rsi']].forEach(([id,k])=>{$('#'+id).checked=c.r[k];$('#'+id).onchange=e=>{c.r[k]=e.target.checked;saveAG();renderAG()}});
+  [['gEx','ex'],['gLe','le'],['gAu','au']].forEach(([id,k])=>{$('#'+id).checked=c[k];$('#'+id).onchange=e=>{c[k]=e.target.checked;saveAG()}});
+  $('#gReset').onclick=()=>{const cfg=AG.cfg;AG=AGD();AG.cfg=cfg;AG.cash=cfg.cap;saveAG();agBadge();renderAG()};
+  $('#v-ag').onclick=e=>{const t=e.target;
+    if(t.dataset.acc!=null){const p=AG.props.splice(+t.dataset.acc,1)[0];execute(p)}
+    else if(t.dataset.rej!=null){const p=AG.props.splice(+t.dataset.rej,1)[0];if(p&&p.side==='sell'){const ps=AG.pos.find(x=>x.tv===p.tv);if(ps)ps.hold=Date.now()}}
+    else if(t.dataset.cl){const ps=AG.pos.find(x=>String(x.id)===t.dataset.cl);if(ps)closePos(ps,pxNow(ps.tv)||ps.px,'închisă manual')}
+    else if(t.dataset.unp){delete AG.paused[t.dataset.unp]}
+    else return;
+    saveAG();agBadge();renderAG()};
+  agBadge();
+}
+setInterval(()=>{if(view==='ag')renderAG()},2000);
+
+/* ---------- ghid ---------- */
+const EX={hammer:[[7,7.4,5.6,5.8],[5.2,5.5,2.4,5.4]],star:[[4,6,3.8,5.8],[6.2,9.2,6,6]],bengulf:[[6,6.2,4.6,4.8],[4.5,6.8,4.3,6.6]],sengulf:[[4.8,6.2,4.6,6],[6.3,6.5,4.3,4.5]],
+ bharami:[[8,8.2,3.8,4],[5,6.4,4.8,6.2]],pierce:[[7,7.2,4.6,4.8],[4.2,6.4,4,6.2]],dark:[[3,5.6,2.8,5.4],[5.8,6,3.8,4]],morning:[[8,8.2,5.6,5.8],[5.2,5.6,4.6,5],[5.4,7.6,5.2,7.4]],
+ evening:[[3,5.6,2.8,5.4],[6,6.6,5.6,6.2],[5.8,6,3.4,3.6]],soldiers:[[3,4.6,2.8,4.4],[4,5.9,3.9,5.7],[5.4,7.4,5.3,7.2]],crows:[[7,7.2,5.4,5.6],[5.8,6,4,4.2],[4.4,4.6,2.6,2.8]],doji:[[5,6.8,3.2,5.05]],bmaru:[[3,7.5,3,7.5]]};
+const DS={hammer:'După o scădere: corp mic sus, umbră inferioară de cel puțin 2× corpul. Cumpărătorii au respins minimul. Aceeași formă după o creștere se numește Spânzuratul.',
+ star:'După o creștere: corp mic jos, umbră superioară lungă. Vânzătorii au respins maximul. Forma inversă după o scădere e Ciocanul inversat.',
+ bengulf:'După o scădere: o lumânare verde al cărei corp înghite complet corpul roșu de dinainte.',sengulf:'După o creștere: lumânarea roșie înghite complet corpul verde anterior.',
+ bharami:'După o scădere: corp mic verde în interiorul unui corp roșu mare. Semnalează încetinire, nu neapărat întoarcere.',
+ pierce:'După o scădere: deschidere sub închiderea anterioară, închidere peste jumătatea corpului roșu.',dark:'Oglinda Piercing-ului după o creștere: închidere sub jumătatea corpului verde anterior.',
+ morning:'Trei lumânări: roșie mare, una mică (indecizie), verde mare care închide peste jumătatea primei.',evening:'Oglinda Stelei dimineții, la vârf.',
+ soldiers:'Trei lumânări verzi consecutive, fiecare deschide în corpul precedentei și închide mai sus.',crows:'Trei lumânări roșii consecutive cu închideri tot mai jos.',
+ doji:'Deschidere și închidere aproape egale: indecizie. Contează doar împreună cu contextul.',bmaru:'Corp mare fără umbre: o parte a controlat complet perioada (Marubozu).'};
+function svgC(a){const w=a.length*22+8,y=v=>100-v*9.5;return `<svg width="${w}" height="96" viewBox="0 0 ${w} 96" aria-hidden="true">${a.map(([o,h,l,c],k)=>{const x=8+k*22,up=c>=o,col=up?'#22c55e':'#ef4444',t=y(Math.max(o,c)),bh=Math.max(1.5,Math.abs(y(o)-y(c)));return `<line x1="${x+6}" x2="${x+6}" y1="${y(h)}" y2="${y(l)}" stroke="${col}" stroke-width="1.5"/><rect x="${x}" y="${t}" width="12" height="${bh}" fill="${col}" rx="1"/>`}).join('')}</svg>`}
+let gdDone=false;
+function renderGuide(){
+  if(gdDone)return;gdDone=true;
+  const keys=['hammer','star','bengulf','sengulf','bharami','pierce','dark','morning','evening','soldiers','crows','doji','bmaru'];
+  $('#gdBox').innerHTML=`<h3>Ce spun studiile: lumânările ajută la citirea pieței, nu la ghicirea ei</h3>
+  <p>Aplicația nu „învață” ca un om care citește cărți. Detectează tiparele clasice descrise în literatură și măsoară, pe istoricul fiecărui instrument, cât de des au fost urmate de mișcarea promisă. Asta e versiunea onestă a unei predicții: o frecvență istorică, pe care o vezi în tabul de analiză.</p>
+  <ul class="lit">
+   <li><b>Caginalp și Laurent, 1998</b><span>Acțiunile din S&P 500, 1992–1996: dovezi statistice în favoarea tiparelor de întoarcere pe trei zile. Unul dintre puținele rezultate pozitive puternice.</span></li>
+   <li><b>Marshall, Young și Rose, 2006</b><span>Acțiunile din Dow Jones: strategiile cu lumânări nu au adus valoare după ajustarea pentru risc.</span></li>
+   <li><b>Lu, Chen și Hsu, 2015 (Taiwan)</b><span>Profitabilitatea depinde mult de cum definești trendul și cât timp ții poziția.</span></li>
+   <li><b>Tharavanij și colab., 2017 (Thailanda)</b><span>Randamentele medii ale majorității tiparelor nu diferă statistic de zero; filtrele RSI sau stocastic nu ajută.</span></li>
+   <li><b>Deng și colab., 2022 (China, SSE50, 2000–2018)</b><span>Câteva tipare bullish au avut randament pozitiv semnificativ pe anumite orizonturi.</span></li>
+  </ul>
+  <h3>Cărțile de referință din ultimii 50 de ani</h3>
+  <ul class="lit">
+   <li><b>Steve Nison, Japanese Candlestick Charting Techniques (1991)</b><span>Cartea care a adus lumânările japoneze în Occident. Definițiile din aplicație pornesc de aici.</span></li>
+   <li><b>Steve Nison, Beyond Candlesticks (1994)</b><span>Combinarea lumânărilor cu suport, rezistență și indicatori.</span></li>
+   <li><b>Gregory Morris, Candlestick Charting Explained (1992, ed. 3 2006)</b><span>Reguli exacte pentru fiecare tipar și teste statistice.</span></li>
+   <li><b>Thomas Bulkowski, Encyclopedia of Candlestick Charts (2008)</b><span>Statistici pe aproape o sută de tipare; multe funcționează doar puțin peste întâmplare.</span></li>
+   <li><b>John Murphy, Technical Analysis of the Financial Markets (1999)</b><span>Manualul standard de analiză tehnică.</span></li>
+   <li><b>Burton Malkiel, A Random Walk Down Wall Street (1973, reeditată)</b><span>Contraargumentul: prețurile sunt greu de prezis din grafice.</span></li>
+  </ul>
+  <h3>Tiparele detectate de aplicație</h3>
+  <div class="pg">${keys.map(k=>`<div class="pc">${svgC(EX[k])}<div><b>${PAT[k][0]}</b><span class="${PAT[k][1]>0?'u':PAT[k][1]<0?'d':'m'}" style="font-size:13px">${PAT[k][1]>0?'bullish':PAT[k][1]<0?'bearish':'neutru'}</span><p>${DS[k]}</p></div></div>`).join('')}</div>
+  <h3>Cum folosești aplicația</h3>
+  <ul><li><b>Grafic live</b>: graficul TradingView complet, cu lumânări, intervale, indicatori și desen. Rezumatul tehnic din dreapta e al TradingView.</li>
+  <li><b>Analiză lumânări</b>: tiparele marcate pe grafic, statistica lor pe acest instrument și înclinația calculată. Pentru crypto, aur (prin PAXG) și EUR/USD funcționează gratuit, live. Pentru restul adaugi o cheie Twelve Data gratuită.</li>
+  <li><b>Claude</b>: cu o cheie API Anthropic, Claude primește lumânările și statistica și răspunde la întrebări. Fără cheie, trimite-mi o captură în chat.</li>
+  <li><b>Unde tranzacționez</b>: platforma cea mai ieftină pentru instrumentul ales și un calculator de cost total, cu impozit.</li></ul>
+  <p class="small">Nimic din aplicație nu este recomandare de investiții. Datele pot avea întârzieri sau erori; verifică prețul în platforma de tranzacționare înainte de orice ordin.</p>`;
+}
+
+/* ---------- setări ---------- */
+$('#bset').onclick=()=>{$('#kTd').value=S.td||'';$('#kAn').value=S.an||'';$('#kMd').value=S.md||'';$('#kTv').value=String(S.tvc||.38);$('#mset').classList.add('on');$('#kTd').focus()};
+$('#bClose').onclick=()=>$('#mset').classList.remove('on');
+$('#mset').onclick=e=>{if(e.target.id==='mset')$('#mset').classList.remove('on')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mset').classList.remove('on')});
+$('#bSave').onclick=()=>{S.td=$('#kTd').value.trim();S.an=$('#kAn').value.trim();S.md=$('#kMd').value.trim();S.tvc=+$('#kTv').value;save();$('#mset').classList.remove('on');srcLabel();renderAns();if(view==='an')loadAn();if(view==='tr')renderTrade()};
+
+/* ---------- start ---------- */
+renderGroups();
+const h0=(location.hash||'').slice(1);
+if(['tv','an','sim','al','tr','all','gd'].includes(h0))view=h0;
+initAl();initAG();pick(cur);show(view);renderAns();schedule();
+}
+</script>
+</body>
+</html>
